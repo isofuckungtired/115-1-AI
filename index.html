@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI 理財學習教練 — 互動學習與幻覺查核</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <div class="wrap">
+    <header class="card hero">
+      <div>
+        <span class="badge">Skill: finance-hallucination-coach</span>
+        <h1>AI 理財學習教練</h1>
+        <p class="subtitle">引導理財新手釐清觀念、練習情境案例，並以幻覺提醒標示 AI 可能出錯之處</p>
+      </div>
+      <div class="hud">
+        <div class="hud-item">
+          <strong id="completedCount">0 / 3</strong>
+          <span>已完成案例</span>
+        </div>
+        <div class="hud-item">
+          <strong id="checkHabitScore">0</strong>
+          <span>查核意識分</span>
+        </div>
+      </div>
+    </header>
+
+    <section class="card">
+      <div class="section-head">
+        <h2>1. 選擇理財新手情境案例（或自行輸入問題）</h2>
+        <div class="case-tabs" id="caseTabs"></div>
+      </div>
+
+      <label for="coachInput" class="field-label">理財提問或 AI 回答內容：</label>
+      <textarea id="coachInput" rows="4" placeholder="輸入你想問的理財觀念，或貼上一段 AI 的理財建議..."></textarea>
+
+      <div class="actions">
+        <button type="button" class="btn primary" onclick="runCoachAnalysis()">執行教練引導與幻覺查核</button>
+        <button type="button" class="btn ghost" onclick="resetCoach()">重設目前檢視</button>
+      </div>
+    </section>
+
+    <section class="grid-out" id="outputSection">
+      <article class="card out-card concept">
+        <span class="tag">步驟一 · 觀念拆解</span>
+        <h3>核心概念與風險前提</h3>
+        <p id="outConcept"></p>
+      </article>
+
+      <article class="card out-card warn">
+        <span class="tag warn-tag">步驟二 · 幻覺／風險提醒</span>
+        <h3>容易出錯或需警覺的敘述</h3>
+        <ul id="outFlags" class="flag-list"></ul>
+      </article>
+
+      <article class="card out-card check">
+        <span class="tag ok-tag">步驟三 · 查證建議</span>
+        <h3>下一步可核對的來源</h3>
+        <ul id="outSources" class="source-list"></ul>
+      </article>
+    </section>
+  </div>
+
+  <script src="js/coach.js"></script>
+</body>
+</html>
