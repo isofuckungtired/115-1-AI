@@ -57,6 +57,16 @@ class Classroom(unittest.TestCase):
         self.assertFalse(self.initial["messages"])
         self.assertEqual(len(self.initial["courses"]), 6)
         self.assertEqual(set(load_skills()), set(OWNERS))
+        self.assertEqual(
+            {skill["id"] for skill in self.initial["devSkills"]},
+            {"frontend-ui-engineering", "accessibility-engineering"},
+        )
+        self.assertTrue(
+            all(skill["kind"] == "development" for skill in self.initial["devSkills"])
+        )
+        reference = self.client.get("/references/accessibility.md")
+        self.assertEqual(reference.status_code, 200)
+        reference.close()
         for c in self.initial["courses"]:
             self.assertTrue(c["question"])
             self.assertNotIn("quiz", c)

@@ -1,4 +1,5 @@
 import copy
+import json
 import os
 import re
 import time
@@ -21,6 +22,7 @@ app = Flask(__name__, static_folder=None)
 cast(DefaultJSONProvider, app.json).ensure_ascii = False
 app.config["MAX_CONTENT_LENGTH"] = materials.MAX_BYTES + 16384
 COOKIE = "fincoach_session"
+DEV_SKILLS = json.loads((ROOT / "content/dev-skills.json").read_text("utf8"))
 
 
 @app.after_request
@@ -90,6 +92,7 @@ def reference(name):
         "skill-contributions.md",
         "design-thinking.md",
         "testing.md",
+        "accessibility.md",
     }:
         raise Problem("找不到文件。", 404)
     return send_from_directory(
@@ -141,6 +144,7 @@ def view(state):
         "storage": "PostgreSQL" if os.getenv("DATABASE_URL") else "本機 SQLite",
         "roles": ROLES,
         "skills": list(SKILLS.values()),
+        "devSkills": DEV_SKILLS,
         "actions": ACTIONS,
         "levels": LEVELS,
     }

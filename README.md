@@ -54,6 +54,7 @@ npm.cmd run build
 - [動機](docs/motivation.md)、[Design Thinking](docs/design-thinking.md)、[專案結構與下一代方向](docs/project-design.md)
 - [架構、路由與協作流程](docs/architecture.md)、[六篇文獻與設計對照](docs/theory-and-references.md)
 - [Skill 開發與組員分工](docs/skill-contributions.md)、[開發規範](AGENTS.md)
+- [無障礙聲明與檢查方式](docs/accessibility.md)
 
 ---
 
