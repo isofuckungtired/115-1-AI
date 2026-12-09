@@ -17,5 +17,14 @@
     "checklist": "https://github.com/isofuckungtired/115-1-AI/blob/main/.claude/skills/accessibility-engineering/references/shared/accessibility-checklist.md",
     "license": "MIT",
     "updated": "2026-12-10"
+  },
+  {
+    "id": "unslop",
+    "name": "unslop",
+    "kind": "development",
+    "description": "從產品本身找出視覺方向，依序整理間距、色彩、圖示、文案、字體、版面與動態，讓介面不再像 AI 生成。",
+    "source": "https://github.com/heydamir/unslop/blob/main/skills/unslop/SKILL.md",
+    "license": "CC BY 4.0",
+    "updated": "2026-12-10"
   }
 ]

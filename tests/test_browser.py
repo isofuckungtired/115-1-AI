@@ -127,6 +127,9 @@ class BrowserFlow(unittest.TestCase):
                 ).to_be_visible()
                 expect(page.get_by_text("Accessibility Engineering")).to_be_visible()
                 expect(
+                    page.get_by_role("heading", name="unslop", exact=True)
+                ).to_be_visible()
+                expect(
                     page.get_by_role("link", name="閱讀無障礙聲明與檢查方式")
                 ).to_be_visible()
                 self.assertFalse(errors, errors)
