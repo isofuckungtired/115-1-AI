@@ -80,6 +80,25 @@ const axeBlocking = axeIssues.filter((issue) =>
 );
 
 const pa11yIssues = [];
+// GitHub Actions 的 Ubuntu 停用非特權使用者命名空間，Chrome 需要 --no-sandbox 才能啟動。
+const pa11yArgs = [];
+if (process.platform === "linux") {
+  const configPath = join(out, "pa11y-config.json");
+  writeFileSync(
+    configPath,
+    JSON.stringify(
+      {
+        chromeLaunchConfig: {
+          args: ["--no-sandbox", "--disable-setuid-sandbox"],
+        },
+      },
+      null,
+      2,
+    ),
+    "utf8",
+  );
+  pa11yArgs.push("--config", configPath);
+}
 for (const [index, url] of urls.entries()) {
   const pa11y = run(
     [
@@ -92,6 +111,7 @@ for (const [index, url] of urls.entries()) {
       "2000",
       "--ignore",
       SPA_HASH_ROUTE,
+      ...pa11yArgs,
     ],
     true,
   );
