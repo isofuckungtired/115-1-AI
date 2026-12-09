@@ -40,7 +40,7 @@ function render() {
     courses: () => views.courses(state, c, id),
     room: () => views.room(state, c, ui),
     library: () => views.library(state),
-    lab: () => views.lab(Object.hasOwn(tools, id) ? id : "compound"),
+    lab: () => views.lab(state, Object.hasOwn(tools, id) ? id : "compound"),
     history: () => views.history(state),
     about: () => views.about(state),
   };
@@ -219,6 +219,11 @@ main.addEventListener("submit", (evt) => {
         quizId: quiz.id,
         answers: quiz.questions.map((_, i) => Number(values.get("q" + i))),
       }),
+    );
+  }
+  if (form.id === "hallucinationForm") {
+    operation(() =>
+      update("hallucination-check", { text: values.get("text") }),
     );
   }
 });

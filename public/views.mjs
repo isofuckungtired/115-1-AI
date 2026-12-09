@@ -114,17 +114,53 @@ function upload() {
 export function library(s) {
   return `<h1>教材知識庫</h1><p>上傳教材後可預覽段落、建立閱讀主題，並在教室核對實際引用。</p><section class="card">${upload()}</section>${section("我的教材", s.documents.length ? '<div class="grid">' + s.documents.map((d) => card(d.name, `<small>${e(d.status)} · ${d.count} 個片段</small><p class="preview">${e(d.preview)}</p><div class="actions" data-doc="${d.id}">${btn("preview", "檢視全部片段")}${btn("docTopic", d.topic ? "開啟教材主題" : "建立學習主題")}${btn("useDoc", "帶入教室")}${btn("deleteDoc", "刪除教材")}</div>`)).join("") + "</div>" : '<p class="card">尚未上傳教材。可先用一段 TXT 測試教材查證。</p>')}<div id="preview"></div>`;
 }
-export function lab(id) {
+function hallucinationChecks(s) {
+  const checks = (s.results || [])
+    .filter((r) => r.kind === "hallucination-check")
+    .slice()
+    .reverse();
+  const formHtml = `<form id="hallucinationForm"><label>輸入想查核的理財敘述<textarea name="text" rows="3" required placeholder="例如：這檔高股息 ETF 穩賺不賠、年化 12%，趕快買進！"></textarea></label><button class="primary">查核敘述</button></form>`;
+  if (!checks.length) {
+    return formHtml + "<p>尚未執行理財敘述查核。</p>";
+  }
+  const itemsHtml = checks
+    .map((item) => {
+      const res = item.result || {};
+      const flagsHtml = (res.flags || []).length
+        ? "<ul>" +
+          (res.flags || [])
+            .map(
+              (f) =>
+                `<li><strong>${e(f.category)}</strong>（${e(f.excerpt)}）：${e(f.reason)}</li>`,
+            )
+            .join("") +
+          "</ul>"
+        : "<p>未偵測到高／中風險關鍵字。</p>";
+      const checklistHtml =
+        "<ul>" +
+        (res.verificationChecklist || [])
+          .map(
+            (c) =>
+              `<li><strong>${e(c.source)}</strong> — ${e(c.target)}</li>`,
+          )
+          .join("") +
+        "</ul>";
+      return `<article class="card"><h3>風險等級：${e(res.riskLevel || "")}</h3><p><strong>待查敘述：</strong>${e(item.claim || "")}</p><h4>可疑訊號</h4>${flagsHtml}<h4>查核清單</h4>${checklistHtml}<p><small>${e(res.disclaimer || "")}</small></p></article>`;
+    })
+    .join("");
+  return formHtml + '<div class="grid">' + itemsHtml + "</div>";
+}
+export function lab(s, id) {
   return `<h1>互動實驗室</h1><p>調整假設，觀察結果與曲線。所有數字皆為教育模擬。</p><div class="row">${Object.entries(
     tools,
   )
     .map(([k, v]) => link("lab/" + k, v.name, id === k))
-    .join("")}</div><div class="section panel">${widget(id)}</div>`;
+    .join("")}</div><div class="section panel">${widget(id)}</div>${section("理財敘述幻覺查核", hallucinationChecks(s))}`;
 }
 export function history(s) {
   const done = [
       ...new Set(
-        s.results.filter((r) => r.score === r.total).map((r) => r.title),
+        s.results.filter((r) => r.review && r.score === r.total).map((r) => r.title),
       ),
     ],
     ts = Object.values(s.topics),
@@ -157,6 +193,7 @@ export function history(s) {
   )}${section(
     "歷次測驗",
     s.results
+      .filter((r) => r.review)
       .slice()
       .reverse()
       .map((r) => "<h3>" + e(r.title) + "</h3>" + review(r))
