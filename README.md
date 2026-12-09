@@ -1,4 +1,64 @@
-# 115-1-AI
+# FinCoach AI V1.0｜AI 蘇格拉底式金融學習教練
+
+給金融初學者的繁體中文教室。可以從「複利與時間價值」開始，先回答第二年如何計息，再調整圖表、上傳教材並完成單元測驗。教學資料與模擬均供課堂使用。
+
+## 在本機開啟
+
+需要 Python 3.13。建置與前端測試使用 Node.js 22.14 以上。前端沒有 npm 套件依賴。在此儲存庫根目錄執行：
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe app.py
+```
+
+開啟 [本機教室](http://127.0.0.1:5000)。macOS／Linux 將 Python 指令的路徑換成 `.venv/bin/python`。可選用環境變數 PORT 更換連接埠。
+
+## Demo、Live AI 與資料庫
+
+| 設定 | 用途 |
+| --- | --- |
+| GEMINI_API_KEY | 空白時為 Demo。Live 使用 Google AI Studio 的伺服器端金鑰。 |
+| GEMINI_MODEL | Live 必填。填入該金鑰目前可用、支援 generateContent、JSON Schema 與圖片輸入的模型 ID。 |
+| DATABASE_URL | 本機選填，Vercel 必填。填入 PostgreSQL 連線字串，例如 Supabase Connect 顯示的 transaction pooler URI。 |
+| FINCOACH_SQLITE | 本機資料庫路徑。預設 instance/fincoach.sqlite3。 |
+
+需要 Live 時在本機執行 `Copy-Item .env.example .env`，以文字編輯器填寫並重新啟動。金鑰只由 Flask 讀取。Demo 使用固定教案、規則診斷及 SQLite，支援文字教材與 PDF；圖片會顯示需要 Live 的原因。Live 以同一套教室、工具與紀錄呼叫 Gemini，失敗會顯示錯誤。設定金鑰後請送出一個教學回合確認權限。
+
+SQLite 與瀏覽器匿名 Cookie 配對使用。重新整理可繼續學習；清除 Cookie 會建立另一個階段，目前沒有跨裝置帳號復原。雲端使用 SSL 與 fincoach_private schema，連線角色需有建立 schema、資料表及讀寫權限。schema 請保持私有，不加入 Supabase Data API 的 exposed schemas。請勿把 DB 密碼、金鑰或本機資料庫提交到 Git。資料庫若暫時失效，服務回傳明確錯誤。[Supabase 連線說明](https://supabase.com/docs/guides/database/connecting-to-postgres)
+
+## 建置與驗收
+
+```powershell
+.\.venv\Scripts\python.exe -m pip install -r requirements-dev.txt
+npm.cmd run lint
+npm.cmd test
+npm.cmd run build
+.\.venv\Scripts\ruff.exe check app.py coach tests
+.\.venv\Scripts\mypy.exe --check-untyped-defs app.py coach
+.\.venv\Scripts\python.exe -X utf8 -m unittest discover -s tests -v
+```
+
+瀏覽器測試優先使用本機 Chrome／Edge，亦可設定 BROWSER_BIN 或安裝 Playwright Chromium。Node 的 build 檢查入口資產並產生 dist/；本機由 Flask 直接提供 public/。完整驗收、PostgreSQL 測試與外部服務複驗步驟見 [測試紀錄](docs/testing.md)。
+
+## GitHub 與 Vercel
+
+1. 在功能分支檢視 `git status` 與差異，確認只納入本專案。由小組決定提交及推送時機。可依序執行 `git add .`、`git commit -m "Implement FinCoach classroom V1"`、`git push -u origin codex/fincoach-v1`，並在 GitHub 開草稿 PR 供組員審查。
+2. 在 Vercel 匯入此 GitHub 儲存庫，以專案根目錄為 Root Directory、Flask 為框架，保留框架的 Output Directory 預設值。Flask 入口是 app.py；public/ 由 CDN 提供，vercel.json 指定建置指令與需打包的 Skill、教材及文件。[Vercel Flask 指引](https://vercel.com/docs/frameworks/backend/flask)
+3. 為 Preview 設定獨立的 DATABASE_URL。用 Demo 驗證後，再按需要加入 GEMINI_API_KEY 和 GEMINI_MODEL 並重新部署。正式環境另設變數及資料庫。
+4. 在功能分支 Preview 走完上傳、查詢、作答、測驗與重新整理，再以無痕視窗確認紀錄隔離。經小組審查合併後才發布正式版。驗收記錄應列出實測版本與日期。
+
+## 開發索引
+
+- [實作計畫與原始基線](docs/implementation-plan.md)
+- [動機](docs/motivation.md)、[Design Thinking](docs/design-thinking.md)、[專案結構與下一代方向](docs/project-design.md)
+- [架構、路由與協作流程](docs/architecture.md)、[六篇文獻與設計對照](docs/theory-and-references.md)
+- [Skill 開發與組員分工](docs/skill-contributions.md)、[開發規範](AGENTS.md)
+
+---
+
+## 原始課程提案（保留原文）
+
 
 # AI理財學習教練
 

@@ -1,0 +1,11 @@
+.venv/
+.env
+instance/
+__pycache__/
+*.py[cod]
+dist/
+.vercel/
+.ruff_cache/
+.mypy_cache/
+.pytest_cache/
+node_modules/
