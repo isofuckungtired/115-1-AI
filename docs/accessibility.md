@@ -58,7 +58,7 @@ npm.cmd run a11y
 
 GitHub Actions 的 `.github/workflows/a11y.yml` 會在 Pull Request 與推送 `main` 時執行同一套檢查，並上傳報告 artifact。
 
-2026-12-10 本機驗證：首頁與 `/#about` 的 axe 違規 0 項（critical／serious／moderate／minor 皆 0）、pa11y error 0 項。輸入框邊框色調整為 `#7d9185`，在白色與紙色背景上達到 3:1 的非文字對比。此結果只涵蓋自動檢查；鍵盤、200% 縮放、高對比與螢幕閱讀器仍需人工驗收。
+2026-12-10 本機驗證：首頁與 `/#about` 的 axe 違規 0 項（critical／serious／moderate／minor 皆 0）、pa11y error 0 項。視覺整理後，輸入框邊框色為 `#968d79`，在白色與紙色背景上分別約 3.24:1、3.1:1，達到 3:1 的非文字對比；主要文字、次要文字與強調色在紙色背景上分別約 13:1、5:1、7.5:1。此結果只涵蓋自動檢查；鍵盤、200% 縮放、高對比與螢幕閱讀器仍需人工驗收。
 
 同一套檢查已於 GitHub Actions 通過（PR #3，2026-12-10）：首頁與 `/#about` 的 axe critical／serious 0 項、pa11y error 0 項，報告以 workflow artifact 保存。
 
@@ -68,6 +68,7 @@ GitHub Actions 的 `.github/workflows/a11y.yml` 會在 Pull Request 與推送 `m
 
 - [Frontend UI Engineering](https://github.com/addyosmani/agent-skills/blob/main/skills/frontend-ui-engineering/SKILL.md)
 - [Accessibility Engineering](https://github.com/addyosmani/agent-skills/blob/main/skills/accessibility-engineering/SKILL.md)
+- [unslop](https://github.com/heydamir/unslop/blob/main/skills/unslop/SKILL.md)（Damir Sokolovsky，CC BY 4.0）
 - [無障礙檢查表](https://github.com/isofuckungtired/115-1-AI/blob/main/.claude/skills/accessibility-engineering/references/shared/accessibility-checklist.md)
 
-網站「系統介紹 → 開發與維運 Skills」會顯示這兩項的用途與來源。執行期的教學 Skills 仍以 `skills/` 與 `coach/registry.py` 為準。
+網站「系統介紹 → 開發與維運 Skills」會顯示這三項的用途與來源。執行期的教學 Skills 仍以 `skills/` 與 `coach/registry.py` 為準。

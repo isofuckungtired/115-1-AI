@@ -20,7 +20,7 @@ export function chart(result, names, hero = false) {
   const lines = [0, 1].map((j) =>
     points.map((p, i) => x(i).toFixed(1) + "," + y(p[j]).toFixed(1)).join(" "),
   );
-  const colors = hero ? ["#a8c2bf", "#c7df86"] : ["#507b9c", "#207454"];
+  const colors = hero ? ["#9fb3a9", "#e7b489"] : ["#7c8d84", "#a6432a"];
   const tick = [0, 0.5, 1]
     .map(
       (f) =>
