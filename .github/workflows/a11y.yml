@@ -17,7 +17,7 @@ jobs:
       GEMINI_API_KEY: ""
       DATABASE_URL: ""
       VERCEL: ""
-      FINCOACH_SQLITE: ${{ runner.temp }}/fincoach-a11y.sqlite3
+      FINCOACH_SQLITE: /tmp/fincoach-a11y.sqlite3
       A11Y_URL: http://127.0.0.1:5000
 
     steps:
