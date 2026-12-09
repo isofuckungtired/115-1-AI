@@ -114,6 +114,10 @@ class Classroom(unittest.TestCase):
             self.assertEqual(self.post("quiz/submit", body).status_code, 409)
         state = self.post("feedback").get_json()
         self.assertTrue(state["feedback"])
+        state = self.post(
+            "hallucination-check",
+            {"text": "年化配息率 8% 且穩賺不賠"},
+        ).get_json()
         self.assertEqual({r["skillId"] for r in state["skillRuns"]}, set(OWNERS))
         for run in state["skillRuns"]:
             self.assertEqual(OWNERS[run["skillId"]], run["agentId"])
@@ -317,6 +321,36 @@ class Classroom(unittest.TestCase):
             ).status_code,
             403,
         )
+
+
+    def test_finance_hallucination_check(self):
+        res = self.post(
+            "hallucination-check",
+            {"text": "這檔高股息 ETF 穩賺不賠、年化 12%，趕快買進！"},
+        )
+        self.assertEqual(res.status_code, 200, res.get_json())
+        data = res.get_json()
+        latest = data["results"][-1]
+        self.assertEqual(latest["result"]["riskLevel"], "high")
+        self.assertGreater(len(latest["result"]["flags"]), 0)
+        run = data["skillRuns"][-1]
+        self.assertEqual(run["skillId"], "finance-hallucination-check")
+        self.assertEqual(run["agentId"], "knowledge")
+        self.assertEqual(run["status"], "完成")
+
+        bad = self.post("hallucination-check", {"text": "   "})
+        self.assertEqual(bad.status_code, 400)
+
+        with patch(
+            "app.hallucination.analyze_claim",
+            return_value=({"riskLevel": "high"}, "invalid"),
+        ):
+            invalid_out = self.post(
+                "hallucination-check", {"text": "保證獲利 10%"}
+            )
+            self.assertEqual(invalid_out.status_code, 502)
+            after = self.client.get("/api/state").get_json()
+            self.assertEqual(after["skillRuns"][-1]["status"], "失敗")
 
 
 if __name__ == "__main__":

@@ -41,7 +41,6 @@ def parse(file, sid):
                 io.BytesIO(blob),
                 root_object_recovery_limit=500,
                 xref_stream_maximum_entries=50_000,
-                xref_rebuild_maximum_entries=50_000,
             )
             if pdf.is_encrypted or len(pdf.pages) > 60:
                 raise Problem("僅支援未加密、最多 60 頁的文字層 PDF。")

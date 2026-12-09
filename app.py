@@ -11,8 +11,8 @@ from flask import Flask, jsonify, make_response, request, send_from_directory
 from flask.json.provider import DefaultJSONProvider
 from werkzeug.exceptions import HTTPException
 
-from coach import assessment, materials, model, store
-from coach.common import ROOT, Problem, now, topic
+from coach import assessment, hallucination, materials, model, store
+from coach.common import ROOT, Problem, checked_text, now, topic
 from coach.registry import ROLES, SKILLS, Registry
 from coach.teaching import ACTIONS, LEVELS, teach
 
@@ -338,6 +338,33 @@ def activity(state, registry):
     elif body.get("kind") != "enter":
         raise Problem("活動類型無效。")
     state["lastSeen"] = clock
+
+
+@app.post("/api/hallucination-check")
+@mutation
+def hallucination_check(state, registry):
+    body = payload()
+    claim_text = checked_text(body.get("text"), 4000)
+    result = registry.run(
+        "knowledge",
+        "finance-hallucination-check",
+        "查核理財敘述幻覺",
+        lambda: hallucination.analyze_claim(claim_text, state.get("documents")),
+    )
+    state["results"].append(
+        {
+            "kind": "hallucination-check",
+            "claim": claim_text,
+            "result": result,
+            "at": now(),
+        }
+    )
+    event(
+        state,
+        "查核",
+        f"風險等級 {result['riskLevel']}，偵測 {len(result['flags'])} 項可疑訊號",
+    )
+
 
 
 if __name__ == "__main__":
