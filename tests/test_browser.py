@@ -122,6 +122,13 @@ class BrowserFlow(unittest.TestCase):
                         key,
                     )
                 expect(page.locator("main")).to_contain_text("Skill 執行紀錄")
+                expect(
+                    page.get_by_role("heading", name="開發與維運 Skills")
+                ).to_be_visible()
+                expect(page.get_by_text("Accessibility Engineering")).to_be_visible()
+                expect(
+                    page.get_by_role("link", name="閱讀無障礙聲明與檢查方式")
+                ).to_be_visible()
                 self.assertFalse(errors, errors)
                 context.close()
             browser.close()

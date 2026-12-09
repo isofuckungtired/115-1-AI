@@ -4,6 +4,7 @@ instance/
 __pycache__/
 *.py[cod]
 dist/
+a11y-reports/
 .vercel/
 .ruff_cache/
 .mypy_cache/

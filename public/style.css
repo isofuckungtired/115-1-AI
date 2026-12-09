@@ -154,7 +154,7 @@ input,
 select,
 textarea {
   padding: 8px;
-  border: 1px solid #a8b8ad;
+  border: 1px solid #7d9185;
   border-radius: 6px;
   background: white;
   max-width: 100%;
@@ -313,6 +313,16 @@ footer {
   border-radius: 10px;
   max-width: 95vw;
   z-index: 4;
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
 pre,
 .preview {
