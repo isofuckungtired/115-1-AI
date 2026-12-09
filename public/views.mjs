@@ -51,7 +51,7 @@ export function home(s) {
     ["單利", "複利"],
     true,
   );
-  return `<section class="hero"><div><p class="eyebrow">FinCoach AI</p><h1>金融學習教室</h1><p>從一個問題開始，練習用自己的話解釋金融概念。與 AI 教師對話，用圖表檢查想法，再到新情境試一次。</p><div class="row">${link("courses", "開始學習 →", true)}${link("room/" + s.current, "繼續學習")}</div></div><figure><figcaption>同樣的一萬元，二十年後差多少？</figcaption>${heroChart}<figcaption>模擬 · 年利率 5%，每年計息一次</figcaption></figure></section>${section("學習主題", '<div class="grid">' + courseCards(s) + "</div>")}${section("為什麼設計這間教室", "<p>直接讀答案容易略過判斷依據。教室會留下每次作答、提示與教材來源，讓你回頭看自己如何形成判斷。</p>")}${section("協作教學團隊", '<div class="grid">' + roleCards(s) + "</div>")}`;
+  return `<section class="hero"><div><p class="eyebrow">先判斷，再查證</p><h1>金融學習教室</h1><p>從一個問題開始，練習用自己的話解釋金融概念。與 AI 教師對話，用圖表檢查想法，再到新情境試一次。</p><div class="row">${link("courses", "開始學習 →", true)}${link("room/" + s.current, "繼續學習")}</div></div><figure><figcaption>同樣的一萬元，二十年後差多少？</figcaption>${heroChart}<figcaption>模擬 · 年利率 5%，每年計息一次</figcaption></figure></section>${section("學習主題", '<div class="grid">' + courseCards(s) + "</div>")}${section("為什麼設計這間教室", "<p>直接讀答案容易略過判斷依據。教室會留下每次作答、提示與教材來源，讓你回頭看自己如何形成判斷。</p>")}${section("協作教學團隊", '<div class="grid">' + roleCards(s) + "</div>")}`;
 }
 export function courses(s, c, id) {
   if (!id)

@@ -59,7 +59,7 @@ class Classroom(unittest.TestCase):
         self.assertEqual(set(load_skills()), set(OWNERS))
         self.assertEqual(
             {skill["id"] for skill in self.initial["devSkills"]},
-            {"frontend-ui-engineering", "accessibility-engineering"},
+            {"frontend-ui-engineering", "accessibility-engineering", "unslop"},
         )
         self.assertTrue(
             all(skill["kind"] == "development" for skill in self.initial["devSkills"])
