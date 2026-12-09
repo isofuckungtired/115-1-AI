@@ -60,6 +60,8 @@ GitHub Actions 的 `.github/workflows/a11y.yml` 會在 Pull Request 與推送 `m
 
 2026-12-10 本機驗證：首頁與 `/#about` 的 axe 違規 0 項（critical／serious／moderate／minor 皆 0）、pa11y error 0 項。輸入框邊框色調整為 `#7d9185`，在白色與紙色背景上達到 3:1 的非文字對比。此結果只涵蓋自動檢查；鍵盤、200% 縮放、高對比與螢幕閱讀器仍需人工驗收。
 
+同一套檢查已於 GitHub Actions 通過（PR #3，2026-12-10）：首頁與 `/#about` 的 axe critical／serious 0 項、pa11y error 0 項，報告以 workflow artifact 保存。
+
 ## 開發用 Skills
 
 以下 skill 供 coding agent 開發與驗收使用，放在 `.claude/skills/`，**不參與教學路由**，也不會出現在 Agent／Skill 執行紀錄：
