@@ -12,7 +12,7 @@ let state,
   recognizer,
   timeout,
   recording = null;
-const ui = { mode: "socratic", documentId: null };
+const ui = { mode: "socratic", documentId: null, chatExpanded: false };
 function note(message, sticky = false) {
   clearTimeout(timeout);
   notice.textContent = message;
@@ -40,7 +40,11 @@ function render() {
     courses: () => views.courses(state, c, id),
     room: () => views.room(state, c, ui),
     library: () => views.library(state),
-    lab: () => views.lab(state, Object.hasOwn(tools, id) ? id : "compound"),
+    lab: () =>
+      views.lab(
+        state,
+        id === "check" ? "check" : Object.hasOwn(tools, id) ? id : "compound",
+      ),
     history: () => views.history(state),
     about: () => views.about(state),
   };
@@ -82,7 +86,7 @@ async function api(path, body) {
   if (!response.ok) throw Error(value.error || "連線失敗，請重試。");
   return value;
 }
-async function operation(fn) {
+async function operation(fn, afterRender) {
   if (busy) return;
   busy = true;
   main.setAttribute("aria-busy", "true");
@@ -92,6 +96,7 @@ async function operation(fn) {
     if (recording) await recording;
     await fn();
     render();
+    afterRender?.();
     note("已完成");
   } catch (err) {
     note(err.message, true);
@@ -105,14 +110,16 @@ async function update(path, body) {
   state = await api(path, body);
 }
 async function learn(action, text) {
-  const doc = document.querySelector("#materialChoice")?.value || null;
+  const materialChoice = document.querySelector("#materialChoice");
+  const doc = materialChoice ? materialChoice.value || null : ui.documentId;
+  const askMaterial = document.querySelector("#askMaterial")?.checked ?? !!doc;
   await update("learn", {
     course: course().id,
     mode: ui.mode,
     action,
     text,
     documentId: doc,
-    askMaterial: !!doc && document.querySelector("#askMaterial").checked,
+    askMaterial: !!doc && askMaterial,
   });
 }
 function silence() {
@@ -146,6 +153,17 @@ function listen() {
   recognizer.start();
   note("正在聆聽…");
 }
+main.addEventListener(
+  "toggle",
+  (evt) => {
+    if (
+      evt.target instanceof HTMLDetailsElement &&
+      evt.target.classList.contains("room-chat")
+    )
+      ui.chatExpanded = evt.target.open;
+  },
+  true,
+);
 main.addEventListener("click", async (evt) => {
   const b = evt.target.closest("[data-act]");
   if (!b || busy) return;
@@ -153,6 +171,16 @@ main.addEventListener("click", async (evt) => {
   const key = b.dataset.act;
   if (key === "read") return speak();
   if (key === "stop") return silence();
+  if (key === "scrollTo") {
+    const target = document.getElementById(b.dataset.target);
+    if (!target || !main.contains(target)) {
+      note("找不到要前往的學習內容。", true);
+      return;
+    }
+    target.scrollIntoView();
+    target.focus({ preventScroll: true });
+    return;
+  }
   if (key === "mic") {
     try {
       listen();
@@ -191,19 +219,42 @@ main.addEventListener("click", async (evt) => {
     }
     return;
   }
-  await operation(async () => {
-    if (key === "quizStart")
-      await update("quiz/start", { course: course().id });
-    else if (key === "feedback") await update("feedback", {});
-    else if (key === "docTopic") {
-      await update("material/topic", { documentId: id });
-      ui.documentId = id;
-      location.hash = "room/" + state.current;
-    } else if (key === "deleteDoc") {
-      await update("material/delete", { documentId: id });
-      if (ui.documentId === id) ui.documentId = null;
-    } else await learn(key === "start" ? "start" : b.dataset.action);
-  });
+  const showVisual = key === "learn" && b.dataset.action === "visual";
+  await operation(
+    async () => {
+      if (key === "quizStart")
+        await update("quiz/start", { course: course().id });
+      else if (key === "feedback") await update("feedback", {});
+      else if (key === "scenarioReset")
+        await update("scenario/answer", {
+          course: course().id,
+          scenarioId: b.dataset.scenarioId,
+          stage: "reset",
+        });
+      else if (key === "docTopic") {
+        await update("material/topic", { documentId: id });
+        ui.documentId = id;
+        if (
+          !state.messages.some(
+            (message) =>
+              message.course === "doc-" + id && message.role === "tutor",
+          )
+        )
+          await learn("start");
+        location.hash = "room/" + state.current;
+      } else if (key === "deleteDoc") {
+        await update("material/delete", { documentId: id });
+        if (ui.documentId === id) ui.documentId = null;
+      } else await learn(key === "start" ? "start" : b.dataset.action);
+    },
+    showVisual
+      ? () => {
+          const visual = main.querySelector(".room [data-widget]");
+          if (!visual) throw Error("圖表尚未產生，請再試一次。");
+          visual.scrollIntoView({ behavior: "smooth", block: "center" });
+        }
+      : undefined,
+  );
 });
 main.addEventListener("submit", (evt) => {
   evt.preventDefault();
@@ -211,7 +262,23 @@ main.addEventListener("submit", (evt) => {
     values = new FormData(form);
   if (form.id === "chatForm")
     operation(() => learn("reply", values.get("text")));
-  if (form.id === "quizForm") {
+  if (form.matches("[data-scenario-form]")) {
+    operation(() =>
+      update("scenario/answer", {
+        course: course().id,
+        scenarioId: form.dataset.scenarioId,
+        stage: form.dataset.stage,
+        choice: values.get("choice"),
+        reason: values.get("reason"),
+        confidence: values.get("confidence") ? Number(values.get("confidence")) : null,
+      }),
+      () => requestAnimationFrame(() => {
+        const title = document.getElementById(`scenario-practice-${form.dataset.scenarioId}-title`);
+        const feedback = title?.closest("section")?.querySelectorAll(".decision-feedback");
+        feedback?.[feedback.length - 1]?.focus();
+      }),
+    );
+  } else if (form.id === "quizForm") {
     const quiz = state.quizzes[course().id];
     operation(() =>
       update("quiz/submit", {

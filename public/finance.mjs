@@ -1,4 +1,17 @@
 export const tools = {
+  budget: {
+    name: "每月收支與結餘",
+    fields: [
+      ["月收入（元）", 30000, 0, 10000000],
+      ["固定支出（元）", 18000, 0, 10000000],
+      ["其他支出（元）", 7000, 0, 10000000],
+      ["突發支出（元）", 0, 0, 10000000],
+    ],
+    series: [],
+    formula: "可安排結餘＝月收入－固定支出－其他支出－突發支出",
+    assumption: "單月簡化試算，只計入輸入的項目；未列出的支出不會自動納入。",
+    question: "加入一筆突發支出後，結餘或收支缺口如何改變？",
+  },
   compound: {
     name: "單利與複利",
     fields: [
@@ -50,6 +63,21 @@ export const tools = {
       "兩種虛構資產、單一期間、不計稅費。圖中為加權報酬貢獻（百分點）。",
     question: "當 A、B 同時下跌時，調整權重能保證正報酬嗎？",
   },
+  risk: {
+    name: "風險情境與期望報酬",
+    fields: [
+      ["期初金額（元）", 10000, 1, 10000000],
+      ["情境 A 報酬（%）", 20, -100, 1000],
+      ["情境 A 機率（%）", 50, 0, 100],
+      ["情境 B 報酬（%）", -10, -100, 1000],
+    ],
+    series: [],
+    formula:
+      "期望金額＝情境 A 金額 × A 機率＋情境 B 金額 × (1－A 機率)",
+    assumption:
+      "兩種互斥情境、單一期間；機率總和為 100%。期望值是加權平均，不代表單次結果或保證報酬。",
+    question: "改變情境機率後，期望金額如何變化？單次結果一定等於期望值嗎？",
+  },
 };
 export function simulate(id, values) {
   const spec = tools[id];
@@ -65,6 +93,31 @@ export function simulate(id, values) {
   const [a, b, c, d] = values;
   if (["compound", "inflation", "return"].includes(id) && !Number.isInteger(c))
     throw Error("年數與股數需為整數。");
+  if (id === "budget")
+    return {
+      points: [],
+      value: a - b - c - d,
+      unit: "元",
+      note: a - b - c - d >= 0 ? "可安排結餘" : "收支缺口",
+      axis: "月收入－固定支出－其他支出－突發支出",
+    };
+  if (id === "risk") {
+    const outcomeA = a * (1 + b / 100),
+      outcomeB = a * (1 + d / 100),
+      value = (outcomeA * c + outcomeB * (100 - c)) / 100;
+    return {
+      points: [],
+      value,
+      unit: "元",
+      note: "加權期望金額",
+      expectedReturn: ((value / a) - 1) * 100,
+      outcomes: [
+        { label: "情境 A", amount: outcomeA, probability: c, rate: b },
+        { label: "情境 B", amount: outcomeB, probability: 100 - c, rate: d },
+      ],
+      axis: "單期情境加權平均",
+    };
+  }
   if (id === "return")
     return {
       points: [

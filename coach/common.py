@@ -53,6 +53,7 @@ def topic(state, course):
             "supported": False,
             "tool": None,
             "documentId": None,
+            "scenarioChallenges": {},
         },
     )
 

@@ -1,8 +1,10 @@
 {
   "enum": [
+    "budget",
     "compound",
     "inflation",
     "return",
-    "allocation"
+    "allocation",
+    "risk"
   ]
 }

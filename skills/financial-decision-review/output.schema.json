@@ -1,0 +1,85 @@
+{
+  "type": "object",
+  "properties": {
+    "dimensions": {
+      "type": "object",
+      "properties": {
+        "data": {
+          "$ref": "#/$defs/dimension"
+        },
+        "risk": {
+          "$ref": "#/$defs/dimension"
+        },
+        "limits": {
+          "$ref": "#/$defs/dimension"
+        },
+        "tradeoff": {
+          "$ref": "#/$defs/dimension"
+        }
+      },
+      "required": [
+        "data",
+        "risk",
+        "limits",
+        "tradeoff"
+      ],
+      "additionalProperties": false
+    },
+    "question": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 250
+    },
+    "comparison": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 600
+    }
+  },
+  "required": [
+    "dimensions",
+    "question",
+    "comparison"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "dimension": {
+      "type": "object",
+      "properties": {
+        "mark": {
+          "type": "string",
+          "enum": [
+            "0",
+            "1",
+            "2",
+            "pending",
+            "na"
+          ]
+        },
+        "quote": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "basis": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 250
+        },
+        "gap": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 250
+        }
+      },
+      "required": [
+        "mark",
+        "quote",
+        "basis",
+        "gap"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

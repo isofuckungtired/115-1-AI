@@ -1,6 +1,6 @@
 # Skill 開發與組員貢獻
 
-原 README 列出莊維仁、郭雅芳、李科翰、許安杰。目前僅 advice-guardrail 完成歸屬登錄；其餘請由組員在審查後登錄負責人、變更摘要、測試證據與 PR。
+原 README 列出莊維仁、郭雅芳、李科翰、許安杰。許安杰已完成 `finance-hallucination-check`（理財敘述幻覺查核），isofuckungtired 已完成 `advice-guardrail`（理財建議護欄與提示卡）；其餘組員請在審查後登錄負責人、變更摘要、測試證據與 PR。
 
 | Skill | 可認領工作 | 實作與驗收 | 已確認組員 |
 | --- | --- | --- | --- |
@@ -9,8 +9,10 @@
 | knowledge-grounding | 評估查詢詞、結果相關度及引用 | materials.py；測 TXT/CSV/PDF、外部來源 ID 被拒 | 待補 |
 | financial-visualization | 校對公式、圖例、單位、鍵盤操作 | finance.mjs、widgets.mjs；Node 公式與瀏覽器測試 | 待補 |
 | adaptive-assessment | 校訂誘答項、分數與回饋 | assessment.py；六門課組卷、重送防護及成績重載 | 待補 |
-| financial-scenario | 編寫不重複的案例與新情境 | courses.json、teaching.py；檢查情境標示及遷移題 | 待補 |
-| advice-guardrail | 護欄規則、轉向回覆與前端提示 | coach/guardrail.py、teaching.py；攔截、放行與執行紀錄測試 | isofuckungtired |
+| financial-scenario | 交付新手理財案例、提問引導、遷移題與個別化回饋素材 | `content/financial-scenario-materials.json`、`coach/teaching.py`、`coach/assessment.py`；驗證情境接入與錯題回饋 | 郭雅芳 |
+| finance-hallucination-check | 檢查理財敘述高風險承諾、誇大報酬與查核清單 | `coach/hallucination.py`、`/api/hallucination-check`、`output.schema.json` 驗證、互動實驗室介面與單元測試通過 | 許安杰（已完成） |
+| budget-cash-flow-coach | 引導辨別收入、支出、結餘與預算優先順序 | budget 課程、teaching.py；測試提示內容與角色執行紀錄 | 郭雅芳 |
+| advice-guardrail | 護欄規則、轉向回覆與前端提示卡 | `coach/guardrail.py`、`coach/teaching.py`、`public/views.mjs`；攔截、放行、執行紀錄與提示卡測試 | isofuckungtired |
 
 ## 修改一個 Skill
 

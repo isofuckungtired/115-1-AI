@@ -6,6 +6,7 @@ from .common import Problem, checked_text, now, topic
 from .guardrail import check as check_advice
 from .materials import retrieve
 from .registry import SKILLS
+from .scenarios import SCENARIO_MATERIALS
 
 ACTIONS = {
     "start": "開始學習",
@@ -131,9 +132,26 @@ def teach(state, course, body, registry):
     if action == "start" and mode == "explain":
         t.update(level=4, supported=True)
 
+    scenario_material = SCENARIO_MATERIALS.get(course["id"])
+    scenario_calculations = (
+        "\n".join(scenario_material["calculations"])
+        + "\n"
+        + scenario_material["takeaway"]
+        if scenario_material
+        else course["explanation"]
+    )
+    transfer_explanation = (
+        scenario_material["transferExplanation"]
+        if scenario_material
+        else course["transferExplanation"]
+    )
     hits = []
     if doc and (lookup or action == "start" or body.get("askMaterial")):
-        query = answer if action == "reply" else course["title"]
+        query = (
+            answer
+            if action == "reply"
+            else course["title"] + " " + course["lesson"]
+        )
         hits = registry.run(
             "knowledge",
             "knowledge-grounding",
@@ -147,7 +165,17 @@ def teach(state, course, body, registry):
             "financial-scenario",
             "選取假設情境",
             lambda: (
-                course["transfer"] if t["transfer"] else course["case"],
+                (
+                    scenario_material["transferQuestion"]
+                    if scenario_material
+                    else course["transfer"]
+                )
+                if t["transfer"]
+                else (
+                    scenario_material["scenario"]
+                    if scenario_material
+                    else course["case"]
+                ),
                 "已選取課程情境",
             ),
         )
@@ -160,6 +188,7 @@ def teach(state, course, body, registry):
                     ("複利|單利", "compound"),
                     ("損益|股利|價差", "return"),
                     ("配置|權重", "allocation"),
+                    ("期望|機率|情境報酬|風險", "risk"),
                 ]
                 if re.search(pattern, answer)
             ),
@@ -171,22 +200,46 @@ def teach(state, course, body, registry):
             "開啟互動教材",
             lambda: (requested, "已選取受控模擬器 " + requested),
         )
-    question = course["transfer"] if t["transfer"] else course["question"]
+    budget_instructions = ""
+    if course["id"] == "budget":
+        budget_instructions = registry.run(
+            "tutor",
+            "budget-cash-flow-coach",
+            "引導預算與現金流分析",
+            lambda: (
+                SKILLS["budget-cash-flow-coach"]["instructions"],
+                "已載入預算與現金流教學規則",
+            ),
+        )
+    scenario_instructions = (
+        SKILLS["financial-scenario"]["instructions"] if scenario else ""
+    )
+    question = (
+        scenario_material["transferQuestion"]
+        if t["transfer"] and scenario_material
+        else course["transfer"]
+        if t["transfer"]
+        else scenario_material["decision"]
+        if scenario and scenario_material
+        else course["question"]
+    )
     draft = [
         course["goal"],
         course["hint"],
         course["lesson"],
-        course["case"],
-        course["explanation"],
+        scenario_material["scenario"]
+        if scenario and scenario_material and not t["transfer"]
+        else course["case"],
+        scenario_calculations if scenario and scenario_material else course["explanation"],
         "換個條件試試看。",
     ][t["level"]]
     if action == "think":
         draft = "可以，先寫下你的想法。"
     if action == "rephrase":
-        draft = course["hint"] + " " + course["explanation"]
+        draft = course["hint"] + " " + scenario_calculations
     if t["transfer"] and t["level"] in (1, 2, 3, 4):
         draft = (
-            course["transferExplanation"]
+            transfer_explanation
             if t["level"] >= 2
             else "比較新舊情境，先找出哪個條件改變了。"
         )
@@ -196,7 +249,7 @@ def teach(state, course, body, registry):
         and not t["transfer"]
         and t["level"] == 0
     ):
-        draft = course["explanation"]
+        draft = scenario_calculations
     if t["passedTransfer"] and action == "reply" and t["level"] == 0:
         draft = "這次新情境的回答包含目標概念。可以進入單元測驗。"
     if scenario and scenario not in (question, draft):
@@ -227,10 +280,12 @@ def teach(state, course, body, registry):
     def respond():
         if not model.live() or safety:
             return draft + "\n" + question, "已產生教學回應"
-        instruction = (
-            SKILLS["socratic-tutoring"]["instructions"]
-            + " 僅依指定模式、鷹架和問題回應，一次只問一題。不可宣稱即時資訊或捏造文獻。引用將由伺服器附上，只能依摘錄解釋。"
-        )
+        instruction = SKILLS["socratic-tutoring"]["instructions"]
+        if budget_instructions:
+            instruction += "\n\n" + budget_instructions
+        if scenario_instructions:
+            instruction += "\n\n" + scenario_instructions
+        instruction += " 僅依指定模式、鷹架和問題回應，一次只問一題。不可宣稱即時資訊或捏造文獻。引用將由伺服器附上，只能依摘錄解釋。"
         context = {
             "course": course["title"],
             "goal": t["goal"],
@@ -238,6 +293,12 @@ def teach(state, course, body, registry):
             "mode": mode,
             "level": LEVELS[t["level"]],
             "message": answer,
+            "explanation": (
+                transfer_explanation
+                if t["transfer"]
+                else scenario_calculations
+            ),
+            "scenarioMaterial": scenario_material if scenario else None,
             "previous": [
                 {"role": m["role"], "text": m["text"]}
                 for m in state["messages"]

@@ -12,9 +12,10 @@ from flask import Flask, jsonify, make_response, request, send_from_directory
 from flask.json.provider import DefaultJSONProvider
 from werkzeug.exceptions import HTTPException
 
-from coach import assessment, hallucination, materials, model, store
+from coach import assessment, decision_review, hallucination, materials, model, store
 from coach.common import ROOT, Problem, checked_text, now, topic
 from coach.registry import ROLES, SKILLS, Registry
+from coach.scenarios import SCENARIO_LIST, SCENARIOS_BY_ID
 from coach.teaching import ACTIONS, LEVELS, teach
 
 load_dotenv(ROOT / ".env")
@@ -23,6 +24,9 @@ cast(DefaultJSONProvider, app.json).ensure_ascii = False
 app.config["MAX_CONTENT_LENGTH"] = materials.MAX_BYTES + 16384
 COOKIE = "fincoach_session"
 DEV_SKILLS = json.loads((ROOT / "content/dev-skills.json").read_text("utf8"))
+LIBRARY_MATERIALS = json.loads(
+    (ROOT / "content/library-materials.json").read_text("utf8")
+)
 
 
 @app.after_request
@@ -108,6 +112,7 @@ def session_id():
 
 
 def view(state):
+    assessment.prune_quizzes(state)
     catalog = materials.courses(state)
     return {
         **{
@@ -129,10 +134,24 @@ def view(state):
             | {"count": len(d["chunks"]), "preview": d["chunks"][0]["text"]}
             for d in state["documents"].values()
         ],
+        "scenarioMaterials": SCENARIO_LIST,
+        "decisionReviews": state.get("decisionReviews", []),
+        "libraryMaterials": LIBRARY_MATERIALS,
         "courses": [
             {
                 k: c[k]
-                for k in ("id", "title", "goal", "lesson", "case", "question", "tool")
+                for k in (
+                    "id",
+                    "title",
+                    "goal",
+                    "lesson",
+                    "case",
+                    "question",
+                    "explanation",
+                    "transfer",
+                    "transferExplanation",
+                    "tool",
+                )
             }
             for c in catalog.values()
         ],
@@ -258,6 +277,58 @@ def quiz(state, registry, action=None):
     )
 
 
+@app.post("/api/scenario/answer")
+@mutation
+def scenario_answer(state, registry):
+    body = payload()
+    course_id = checked_text(body.get("course"), 80)
+    scenario_id = checked_text(body.get("scenarioId"), 80)
+    stage = checked_text(body.get("stage"), 20)
+    course = materials.courses(state).get(course_id)
+    scenario = SCENARIOS_BY_ID.get(scenario_id)
+    if not course or not scenario or scenario["courseId"] != course_id:
+        raise Problem("找不到此課程的情境練習。", 404)
+
+    challenges = topic(state, course).setdefault("scenarioChallenges", {})
+    if stage == "reset":
+        challenges.pop(scenario_id, None)
+        event(state, "情境練習", scenario["title"] + " · 重新開始")
+        return
+    if stage not in {"decision", "retry"}:
+        raise Problem("情境練習階段無效。")
+
+    choice_id = checked_text(body.get("choice"), 80)
+    practice = scenario.get("practice", {})
+    choices = practice.get("choices" if stage == "decision" else "retryChoices", [])
+    choice = next((item for item in choices if item["id"] == choice_id), None)
+    if choice is None:
+        raise Problem("找不到此情境選項。")
+
+    record = challenges.get(scenario_id)
+    if stage == "decision":
+        if record and record["phase"] == "retry":
+            raise Problem("請先完成第二輪情境判斷。", 409)
+        record = challenges[scenario_id] = {
+            "phase": "retry",
+            "firstChoice": choice_id,
+            "retryChoice": None,
+        }
+    else:
+        if not record or record["phase"] != "retry":
+            raise Problem("請先完成第一輪情境判斷。", 409)
+        record["phase"] = "complete"
+        record["retryChoice"] = choice_id
+
+    decision_review.record_round(state, registry, scenario, stage, choice, body, record)
+
+    state["current"] = course_id
+    event(
+        state,
+        "情境練習",
+        scenario["title"] + (" · 初次決策" if stage == "decision" else " · 條件改變後重試"),
+    )
+
+
 @app.post("/api/feedback")
 @mutation
 def feedback(state, registry):
@@ -333,10 +404,13 @@ def activity(state, registry):
         if 0 < elapsed <= 40:
             state["seconds"] += int(elapsed)
     elif body.get("kind") == "lab" and body.get("tool") in {
+        "budget",
         "compound",
         "inflation",
         "return",
         "allocation",
+        "risk",
+        "check",
     }:
         event(state, "實驗室", body["tool"])
     elif body.get("kind") != "enter":

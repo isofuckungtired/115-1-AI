@@ -1,0 +1,18 @@
+{
+  "course": "budget",
+  "scenarioId": "emergency-budget",
+  "rounds": [
+    {
+      "stage": "decision",
+      "choice": "repair-first",
+      "reason": "收入扣掉支出只剩5000元，修繕要6000元所以還差1000元。拖延修繕可能影響通勤安全。平板可以延後，通勤修繕比較急迫。我願意延後買平板，先保留修繕需要的現金。",
+      "confidence": 3
+    },
+    {
+      "stage": "retry",
+      "choice": "check-and-plan",
+      "reason": "結餘1000元加上預備金3000元，離修繕費9000元還差5000元。平板可以延後，通勤修繕比較急迫。我願意延後買平板，先保留修繕需要的現金。",
+      "confidence": 4
+    }
+  ]
+}
