@@ -1003,8 +1003,9 @@ small {
   background: var(--surface);
   color: var(--ink, #171612);
 }
-.chart-caption {
+.chart-display .chart-caption {
   margin: 0 0 var(--s2);
+  color: var(--ink, #171612);
   font-weight: 600;
 }
 .chart-gridline {
