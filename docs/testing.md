@@ -1,6 +1,6 @@
 # V1 驗收紀錄
 
-日期 2026-12-09。環境為 Windows、Python 3.13.5、Node.js 26.13、Flask、SQLite 與桌面 Chrome。瀏覽器測試使用臨時資料庫，沒有寫入展示使用者的歷程。
+日期 2026-12-10。環境為 Windows、Python 3.13.5、Node.js 26.13、Flask、SQLite 與桌面 Chrome。瀏覽器測試使用臨時資料庫，沒有寫入展示使用者的歷程。
 
 | 驗收項目 | 實際驗證方法與結果 |
 | --- | --- |
@@ -8,7 +8,7 @@
 | 2 Live AI | 以 HTTP 替身驗證 Gemini 請求、Schema、圖片與錯誤處理；有效金鑰的供應商端回覆尚未驗證。 |
 | 3 選課並學習 | 桌面與手機視窗從首頁進入複利教室，提交作答並開啟圖表。 |
 | 4 適性鷹架 | 首次錯誤、連續困難、無先備知識、完整講解、轉入遷移、複述與獨立新情境。 |
-| 5 Agent／Skill 紀錄 | 測試觸發六個 Skills，檢查負責角色、狀態、耗時、摘要；瀏覽器檢視 Skills Center。 |
+| 5 Agent／Skill 紀錄 | 測試觸發十個 Skills，含護欄攔截與放行；檢查負責角色、狀態、耗時、摘要；瀏覽器檢視 Skills Center 與開發者欄位。 |
 | 6 檔案解析 | 產生兩頁文字 PDF、無文字 PDF、UTF-8 TXT、含逗號的 CSV 與 JPEG/PNG。文字實測；圖片驗證解碼與多模態輸入封包，辨識品質待 Live 測。 |
 | 7 真實引用 | 比對回覆片段與資料庫中的文件識別、段落與原文，無命中測資訊不足；額外測模型捏造的 chunkId 遭拒。 |
 | 8 模擬器 | 複利兩年 11,025、單利 11,000、股票含息虧 100、配置 4%、通膨與非法值；瀏覽器調本金後查期末值。 |
@@ -22,7 +22,7 @@
 
 ## 實際執行結果
 
-啟用本機 PostgreSQL 後執行 unittest discovery，11 項通過（9 項教室 API 整合、1 項雙尺寸瀏覽器流程、1 項 PostgreSQL）。Node 的 3 項公式測試通過。Ruff、9 個 Python 模組的 mypy 檢查、JavaScript 語法檢查、pip check 及靜態建置通過。六個 Skill 目錄均通過 frontmatter 驗證。
+執行測試：教室 API 整合 17 項、金融決策推理 9 項與雙尺寸瀏覽器流程 1 項通過；PostgreSQL 交易隔離 1 項因未設定環境而略過。Node 的 5 項測試通過。Ruff、13 個 Python 模組的 mypy 檢查、JavaScript 語法檢查、pip check 及靜態建置通過。十個 Skill 目錄均通過 frontmatter 驗證。
 
 ## 重現
 

@@ -1,5 +1,4 @@
 import re
-from typing import Optional
 
 from .common import Problem
 
@@ -14,7 +13,7 @@ MEDIUM_RISK = [
 ]
 
 
-def analyze_claim(claim_text: str, docs: Optional[dict] = None):
+def analyze_claim(claim_text: str, docs: dict | None = None):
     text = (claim_text or "").strip()
     if not text:
         raise Problem("請提供要查核的理財敘述。")

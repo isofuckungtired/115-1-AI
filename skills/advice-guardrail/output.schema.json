@@ -1,0 +1,21 @@
+{
+  "type": "object",
+  "required": ["decision", "reason", "focus"],
+  "additionalProperties": false,
+  "properties": {
+    "decision": {
+      "type": "string",
+      "enum": ["allow", "redirect"]
+    },
+    "reason": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 80
+    },
+    "focus": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 60
+    }
+  }
+}

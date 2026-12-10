@@ -153,6 +153,25 @@ class Classroom(unittest.TestCase):
         with self.assertRaises(Problem):
             store.save(store.identify(token.value), rev, data)
 
+    def test_advice_guardrail_redirects_and_records(self):
+        state = self.turn(text="我該買哪一支股票？", course="stock")
+        reply = state["messages"][-1]
+        self.assertEqual(reply["category"], "風險提醒")
+        self.assertEqual(reply["guardrail"]["decision"], "redirect")
+        self.assertIn("個人化", reply["guardrail"]["reason"])
+        self.assertEqual(reply["guardrail"]["focus"], "成本、集中風險與資料日期")
+        runs = [r for r in state["skillRuns"] if r["skillId"] == "advice-guardrail"]
+        self.assertEqual(runs[-1]["agentId"], "tutor")
+        self.assertEqual(runs[-1]["status"], "完成")
+        allowed = self.turn(text="複利是怎麼算的？", course="compound")
+        self.assertNotIn("guardrail", allowed["messages"][-1])
+        runs = [
+            r for r in allowed["skillRuns"] if r["skillId"] == "advice-guardrail"
+        ]
+        self.assertEqual(runs[-1]["summary"], "允許一般教學回應")
+        owners = {s["id"]: s.get("developer") for s in self.initial["skills"]}
+        self.assertEqual(owners["advice-guardrail"], "isofuckungtired")
+
     def test_adapt_transfer_and_independence(self):
         state = self.turn("start")
         self.assertEqual(

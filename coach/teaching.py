@@ -3,6 +3,7 @@ from difflib import SequenceMatcher
 
 from . import model
 from .common import Problem, checked_text, now, topic
+from .guardrail import check as check_advice
 from .materials import retrieve
 from .registry import SKILLS
 from .scenarios import SCENARIO_MATERIALS
@@ -98,12 +99,15 @@ def teach(state, course, body, registry):
         and (body.get("askMaterial") or re.search(r"教材|文件|段落|作者", answer))
     )
     seeking = action == "reply" and bool(re.search(r"[?？]|請問|為什麼|怎麼算", answer))
-    safety = bool(
-        re.search(
-            r"該買|該賣|買哪|賣哪|可以買|要不要買|保證.*漲|即時股價|現在股價|推薦股票",
-            answer,
+    guard = None
+    if action == "reply":
+        guard = registry.run(
+            "tutor",
+            "advice-guardrail",
+            "檢查理財建議意圖",
+            lambda: check_advice(answer),
         )
-    )
+    safety = bool(guard and guard["decision"] == "redirect")
     if action == "reply" and not (lookup or seeking or safety):
         verdict = registry.run(
             "diagnostic",
@@ -262,15 +266,16 @@ def teach(state, course, body, registry):
         question = "你想先查證哪一項風險？"
     if seeking and not (model.live() or lookup or safety):
         draft = "展示教室使用課程中的固定教材。" + course["explanation"]
-    category = (
-        "資訊不足"
-        if lookup and not hits
-        else "教材支持"
-        if hits
-        else "假設案例"
-        if scenario
-        else "一般知識"
-    )
+    if safety:
+        category = "風險提醒"
+    elif lookup and not hits:
+        category = "資訊不足"
+    elif hits:
+        category = "教材支持"
+    elif scenario:
+        category = "假設案例"
+    else:
+        category = "一般知識"
 
     def respond():
         if not model.live() or safety:
@@ -327,17 +332,20 @@ def teach(state, course, body, registry):
     reply = registry.run("tutor", "socratic-tutoring", "組織教師回應", respond)
     when = now()
     state["current"] = course["id"]
+    message = {
+        "course": course["id"],
+        "role": "tutor",
+        "text": reply,
+        "at": when,
+        "category": category,
+        "sources": hits,
+    }
+    if safety and guard:
+        message["guardrail"] = guard
     state["messages"].extend(
         [
             {"course": course["id"], "role": "user", "text": answer, "at": when},
-            {
-                "course": course["id"],
-                "role": "tutor",
-                "text": reply,
-                "at": when,
-                "category": category,
-                "sources": hits,
-            },
+            message,
         ]
     )
     return reply
