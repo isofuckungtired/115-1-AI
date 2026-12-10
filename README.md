@@ -172,12 +172,12 @@ flowchart TD
 
 ## 8. 組員分工
 
-| 組員 | 主要工作與 Skill 狀態 |
-| --- | --- |
-| 莊維仁 | *(建議認領／待確認)* `learner-diagnosis`（學習盲點與誤解診斷）— 辨識作答迷思、矛盾與引導建議 |
-| 郭雅芳 | *(建議認領／待確認)* `financial-scenario`（理財情境模擬與遷移出題）或 `portfolio-risk-explainer`（投資組合風險與配置拆解） |
-| 李科翰 | *(建議認領／待確認)* `knowledge-grounding`（教材查證與來源引用）— 對照教材檢索與查核提示 |
-| 許安杰 | **已完成**：`finance-hallucination-check`（理財敘述幻覺查核）— 完成 `skills/finance-hallucination-check/`、`coach/hallucination.py`、`/api/hallucination-check` 端點、`registry.run` Schema 驗證與互動實驗室前端查核介面，單元測試通過 |
+| 組員 | 主要工作 |
+| --- |--- |
+| 莊維仁 |  | 
+| 郭雅芳 |  | 
+| 李科翰 |  | 
+| 許安杰 | 完成 `finance-hallucination-check`（理財敘述幻覺查核）：包含 `skills/finance-hallucination-check/`、`coach/hallucination.py`、`/api/hallucination-check` 端點、`registry.run` Schema 驗證與互動實驗室前端查核介面，單元測試通過 |
 ## 資料夾結構
 ```
 isofuckungtired/
