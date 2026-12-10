@@ -1,7 +1,7 @@
 ---
 name: advice-guardrail
 description: 辨識學員文字中的個人化買賣建議、保證獲利或即時報價要求，決定放行或轉向成本、風險與查證教學。
-metadata: {"developer": "isofuckungtired"}
+metadata: {"developer": "莊維仁"}
 ---
 
 ## 啟用條件
