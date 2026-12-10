@@ -56,6 +56,26 @@ class Classroom(unittest.TestCase):
         self.assertEqual(self.initial["mode"], "Demo")
         self.assertFalse(self.initial["messages"])
         self.assertEqual(len(self.initial["courses"]), 6)
+        self.assertEqual(
+            {m["id"] for m in self.initial["scenarioMaterials"]},
+            {
+                "emergency-budget",
+                "changing-interest",
+                "inflation-purchasing-power",
+                "overlap-concentration",
+                "stock-total-return",
+                "source-claim-check",
+                "variable-income-budget",
+                "early-start-compound",
+                "stock-transaction-cost",
+                "etf-fee-comparison",
+                "ai-source-date-check",
+            },
+        )
+        self.assertEqual(
+            {m["courseId"] for m in self.initial["scenarioMaterials"]},
+            {c["id"] for c in self.initial["courses"]},
+        )
         self.assertEqual(set(load_skills()), set(OWNERS))
         self.assertEqual(
             {skill["id"] for skill in self.initial["devSkills"]},
@@ -69,7 +89,17 @@ class Classroom(unittest.TestCase):
         reference.close()
         for c in self.initial["courses"]:
             self.assertTrue(c["question"])
+            self.assertTrue(c["explanation"])
+            self.assertTrue(c["transfer"])
+            self.assertTrue(c["transferExplanation"])
             self.assertNotIn("quiz", c)
+        for material in self.initial["scenarioMaterials"]:
+            self.assertTrue(material["facts"])
+            self.assertTrue(material["calculations"])
+            self.assertTrue(material["transferQuestion"])
+            self.assertTrue(material["transferExplanation"])
+            self.assertEqual(len(material["practice"]["choices"]), 3)
+            self.assertEqual(len(material["practice"]["retryChoices"]), 3)
         token = self.client.get_cookie("fincoach_session")
         self.assertTrue(token.http_only)
         rev, data = store.read(store.identify(token.value))
@@ -104,6 +134,7 @@ class Classroom(unittest.TestCase):
     def test_skill_runs_and_assessment(self):
         for action in ("case", "visual", "rephrase", "think"):
             self.turn(action)
+        self.turn("start", course="budget")
         self.turn(text="配息一定賺", course="stock")
         doc = self.post(
             "material", file=(io.BytesIO("複利的利息再投入".encode()), "利息.txt")
@@ -137,6 +168,167 @@ class Classroom(unittest.TestCase):
             self.client.get("/api/state").get_json()["results"], state["results"]
         )
 
+    def test_budget_skill_guides_live_tutoring(self):
+        with (
+            patch("coach.teaching.model.live", return_value=True),
+            patch(
+                "coach.teaching.model.generate",
+                return_value={"text": "先列出月收入和支出。你想先從哪一項開始？"},
+            ) as generate,
+        ):
+            state = self.turn("start", course="budget")
+
+        skill_runs = [
+            run
+            for run in state["skillRuns"]
+            if run["skillId"] == "budget-cash-flow-coach"
+        ]
+        self.assertEqual(len(skill_runs), 1)
+        self.assertEqual(skill_runs[0]["agentId"], "tutor")
+        self.assertEqual(skill_runs[0]["status"], "完成")
+        self.assertIn("收入－全部支出＝結餘", generate.call_args.args[1])
+        self.assertIn("不索取姓名、帳號、卡號、密碼", generate.call_args.args[1])
+
+    def test_scenario_skill_guides_inflation_case_and_transfer(self):
+        with (
+            patch("coach.teaching.model.live", return_value=True),
+            patch(
+                "coach.teaching.model.generate",
+                return_value={"text": "比較存款利率和物價變化。你會如何判斷購買力？"},
+            ) as generate,
+        ):
+            state = self.turn("case", course="risk")
+
+        scenario_run = next(
+            run
+            for run in state["skillRuns"]
+            if run["skillId"] == "financial-scenario"
+        )
+        self.assertEqual(scenario_run["agentId"], "tutor")
+        self.assertEqual(scenario_run["status"], "完成")
+        instruction = generate.call_args.args[1]
+        context = generate.call_args.args[2]
+        self.assertIn("改變一個關鍵條件提出遷移題", instruction)
+        self.assertIn("10,000 元", context["draft"])
+        self.assertIn("利率 2%", context["draft"])
+        self.assertIn("用品", context["question"])
+        self.assertIn("名目利率", context["explanation"])
+        self.assertEqual(context["scenarioMaterial"]["courseId"], "risk")
+        self.assertIn("實質報酬", " ".join(context["scenarioMaterial"]["calculations"]))
+
+    def test_scenario_challenge_branches_and_requires_retry(self):
+        practice = next(
+            item
+            for item in self.initial["scenarioMaterials"]
+            if item["courseId"] == "compound"
+        )
+        base = {"course": "compound", "scenarioId": practice["id"]}
+        self.assertEqual(
+            self.post(
+                "scenario/answer",
+                {**base, "stage": "retry", "choice": "retry-current-rate"},
+            ).status_code,
+            409,
+        )
+
+        first = self.post(
+            "scenario/answer",
+            {**base, "stage": "decision", "choice": "new-balance-new-rate"},
+        )
+        self.assertEqual(first.status_code, 200, first.get_json())
+        state = self.client.get("/api/state").get_json()
+        attempt = state["topics"]["compound"]["scenarioChallenges"][practice["id"]]
+        self.assertEqual(attempt["phase"], "retry")
+        self.assertEqual(attempt["firstChoice"], "new-balance-new-rate")
+
+        self.assertEqual(
+            self.post(
+                "scenario/answer",
+                {**base, "stage": "decision", "choice": "old-balance-new-rate"},
+            ).status_code,
+            409,
+        )
+        second = self.post(
+            "scenario/answer",
+            {**base, "stage": "retry", "choice": "retry-current-rate"},
+        )
+        self.assertEqual(second.status_code, 200, second.get_json())
+        attempt = second.get_json()["topics"]["compound"]["scenarioChallenges"][
+            practice["id"]
+        ]
+        self.assertEqual(attempt["phase"], "complete")
+        self.assertEqual(attempt["retryChoice"], "retry-current-rate")
+
+        reset = self.post(
+            "scenario/answer", {**base, "stage": "reset"}
+        ).get_json()
+        self.assertNotIn(
+            practice["id"],
+            reset["topics"]["compound"]["scenarioChallenges"],
+        )
+
+    def test_additional_scenarios_are_tracked_by_scenario_id(self):
+        cases = (
+            ("variable-income-budget", "budget", "check-low-month"),
+            ("early-start-compound", "compound", "compare-time"),
+            ("stock-transaction-cost", "stock", "include-both-fees"),
+            ("etf-fee-comparison", "etf", "estimate-and-compare"),
+            ("ai-source-date-check", "sources", "check-date-and-definition"),
+        )
+        for scenario_id, course_id, choice in cases:
+            response = self.post(
+                "scenario/answer",
+                {
+                    "course": course_id,
+                    "scenarioId": scenario_id,
+                    "stage": "decision",
+                    "choice": choice,
+                },
+            )
+            self.assertEqual(response.status_code, 200, response.get_json())
+            attempt = response.get_json()["topics"][course_id][
+                "scenarioChallenges"
+            ][scenario_id]
+            self.assertEqual(attempt["phase"], "retry")
+
+        finished = self.post(
+            "scenario/answer",
+            {
+                "course": "etf",
+                "scenarioId": "etf-fee-comparison",
+                "stage": "retry",
+                "choice": "retry-calculate-amount",
+            },
+        )
+        self.assertEqual(finished.status_code, 200, finished.get_json())
+        self.assertEqual(
+            finished.get_json()["topics"]["etf"]["scenarioChallenges"][
+                "etf-fee-comparison"
+            ]["phase"],
+            "complete",
+        )
+
+    def test_feedback_includes_misconception_rationale_and_transfer(self):
+        self.turn(text="配息一定賺", course="stock")
+        quiz = self.post("quiz/start", {"course": "stock"}).get_json()["quizzes"][
+            "stock"
+        ]
+        answers = []
+        for question, source in zip(quiz["questions"], COURSES["stock"]["quiz"]):
+            wrong = next(i for i in range(len(source[1])) if i != source[2])
+            answers.append(question["options"].index(source[1][wrong]))
+        self.post(
+            "quiz/submit",
+            {"course": "stock", "quizId": quiz["id"], "answers": answers},
+        )
+
+        feedback = self.post("feedback").get_json()["feedback"]
+        first_question = COURSES["stock"]["quiz"][0]
+        self.assertIn(first_question[3], feedback)
+        self.assertIn(COURSES["stock"]["hint"], feedback)
+        self.assertIn(COURSES["stock"]["misconception"], feedback)
+        self.assertIn(COURSES["stock"]["transfer"], feedback)
+
     def test_material_isolation_and_citations(self):
         other = app.test_client()
         other.get("/api/state")
@@ -161,6 +353,23 @@ class Classroom(unittest.TestCase):
         state = self.post("material/delete", {"documentId": did}).get_json()
         self.assertFalse(state["documents"])
         self.assertFalse(state["messages"][1]["sources"])
+
+    def test_material_topic_start_retrieves_from_note_content(self):
+        doc = self.post(
+            "material",
+            file=(io.BytesIO("實際教材：利息再投入。".encode()), "note.txt"),
+        ).get_json()["documents"][0]
+        self.post("material/topic", {"documentId": doc["id"]})
+
+        state = self.turn(
+            "start",
+            course="doc-" + doc["id"],
+            documentId=doc["id"],
+            askMaterial=True,
+        )
+
+        self.assertEqual(state["messages"][-1]["sources"][0]["documentId"], doc["id"])
+        self.assertIn("利息再投入", state["messages"][-1]["sources"][0]["text"])
 
     def test_visual_request_and_quota(self):
         state = self.turn(text="請用圖表說明通膨對購買力的影響")
@@ -325,6 +534,11 @@ class Classroom(unittest.TestCase):
             self.post("activity", {"kind": "pulse"})
             state = self.post("activity", {"kind": "pulse"}).get_json()
         self.assertEqual(state["seconds"], 20)
+        for tool in ("budget", "check"):
+            state = self.post(
+                "activity", {"kind": "lab", "tool": tool}
+            ).get_json()
+            self.assertEqual(state["events"][-1]["detail"], tool)
         self.assertEqual(
             self.client.post(
                 "/api/learn", headers={"Origin": "https://other.invalid"}

@@ -46,6 +46,7 @@ OWNERS = {
     "adaptive-assessment": "assessment",
     "financial-scenario": "tutor",
     "finance-hallucination-check": "knowledge",
+    "budget-cash-flow-coach": "tutor",
 }
 
 

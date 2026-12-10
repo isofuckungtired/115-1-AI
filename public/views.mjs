@@ -15,8 +15,8 @@ const btn = (key, label, extra = "") =>
   `<button data-act="${key}" ${extra}>${e(label)}</button>`;
 const card = (title, body) =>
   `<article class="card"><h3>${e(title)}</h3>${body}</article>`;
-const section = (title, html) =>
-  `<section class="section"><h2>${e(title)}</h2>${html}</section>`;
+const section = (title, html, id = "") =>
+  `<section class="section"${id ? ` id="${e(id)}" tabindex="-1"` : ""}><h2>${e(title)}</h2>${html}</section>`;
 const options = (items, selected) =>
   items
     .map(
@@ -45,6 +45,69 @@ function courseCards(s) {
     )
     .join("");
 }
+function courseDiagram(c) {
+  const figure = (title, body, note = "", action) =>
+    `<figure class="lesson-visual" data-lesson-diagram="${e(c.id)}"><figcaption>${title}</figcaption>${body}${note ? `<p class="diagram-note">${note}</p>` : ""}${action ? `<div class="diagram-action">${link(action.href, action.label, true)}</div>` : ""}</figure>`;
+  const flow = (items, className = "") =>
+    `<ol class="diagram-flow ${className}">${items.map((item, index) => `<li><small>${String(index + 1).padStart(2, "0")}</small><strong>${item[0]}</strong><span>${item[1]}</span></li>`).join("")}</ol>`;
+  switch (c.id) {
+    case "budget":
+      return figure(
+        "收支安排：先算出當月結餘",
+        flow([
+          ["月收入", "30,000 元"],
+          ["固定支出", "−18,000 元"],
+          ["其他支出", "−7,000 元"],
+          ["當月結餘", "5,000 元"],
+        ]),
+        "結餘不是收入；突發支出還要再確認可動用的預備金。",
+        { href: "lab/budget", label: "試著調整收入與支出 →" },
+      );
+    case "compound":
+      return figure(
+        "單利與複利成長示意",
+        chart(simulate("compound", [10000, 5, 10]), ["單利", "複利"]),
+        "教學模擬：本金 10,000 元、年利率 5%、每年計息一次；不代表固定或保證報酬。",
+        { href: "lab/compound", label: "試著改變利率與年數 →" },
+      );
+    case "stock":
+      return figure(
+        "股票總損益：價差加上股利",
+        `<div class="stock-equation"><div><small>賣出價 − 買進價</small><strong>47 − 50 = −3 元</strong></div><div><small>每股現金股利</small><strong>+ 2 元</strong></div><div class="equation-total"><small>每股損益</small><strong>−1 元</strong></div></div><p class="equation-final">−1 元 × 100 股 = <strong>虧損 100 元</strong></p>`,
+        "教學案例假設沒有交易稅費。",
+        { href: "lab/return", label: "試著改變買賣價與股利 →" },
+      );
+    case "etf":
+      return figure(
+        "看組合權重，不只數 ETF 檔數",
+        `<ul class="overlap-list"><li><div class="overlap-heading"><strong>ETF A</strong><span>組合權重 50%</span></div><div class="overlap-track" aria-hidden="true"><span></span></div><p>持股重疊 60% × 組合權重 50% = 30%</p></li><li><div class="overlap-heading"><strong>ETF B</strong><span>組合權重 50%</span></div><div class="overlap-track" aria-hidden="true"><span></span></div><p>持股重疊 60% × 組合權重 50% = 30%</p></li></ul><p class="equation-final">共同持股曝險：30% + 30% = <strong>60%</strong></p>`,
+        "簡化示意：兩檔各占一半，且各自有 60% 持股重疊。",
+        { href: "lab/allocation", label: "試著調整組合資產權重 →" },
+      );
+    case "risk":
+      return figure(
+        "期望報酬是加權平均，不是保證結果",
+        `<div class="risk-start"><small>期初金額</small><strong>10,000 元</strong></div><div class="risk-outcomes"><div><small>50% 情境</small><strong>上漲 20%</strong><span>12,000 元</span></div><div><small>50% 情境</small><strong>下跌 10%</strong><span>9,000 元</span></div></div><p class="equation-final">加權期望金額 = 50% × 12,000 + 50% × 9,000 = <strong>10,500 元（期望報酬 5%）</strong></p>`,
+        "單次結果仍可能上漲或下跌；期望值不表示每次都會得到 5%。",
+        { href: "lab/risk", label: "試著改變情境機率與報酬 →" },
+      );
+    case "sources":
+      return figure(
+        "看到報酬數字，依序查核",
+        flow([
+          ["來源", "找原始發布者"],
+          ["期間", "確認起訖日期"],
+          ["口徑", "是否含息與費用"],
+          ["資料", "查看原始數據"],
+          ["重算", "檢查能否驗證"],
+        ], "source-flow"),
+        "重要條件缺漏時，先保留判斷，不把聲稱當成已驗證結果。",
+        { href: "lab/check", label: "試著查核一則金融資訊 →" },
+      );
+    default:
+      return "";
+  }
+}
 export function home(s) {
   const heroChart = chart(
     simulate("compound", [10000, 5, 20]),
@@ -61,19 +124,37 @@ export function courses(s, c, id) {
       "</div>"
     );
   const quiz = s.quizzes[c.id],
-    result = s.results.filter((x) => x.course === c.id).at(-1);
+    result = s.results.filter((x) => x.course === c.id).at(-1),
+    t = s.topics[c.id] || {};
+  const nextCourse = s.courses[s.courses.findIndex((item) => item.id === c.id) + 1],
+    nextStep =
+      result && !quiz
+        ? result.score < result.total
+          ? section(
+              "建議下一步",
+              `<div class="learning-next-step"><p>有題目還需要複習。先查看已展開的錯題，再重新作答確認觀念。</p><div class="row">${btn("scrollTo", "前往複習錯題 ↓", 'data-target="unit-review"')}${btn("scrollTo", "重新挑戰測驗 ↓", 'data-target="unit-quiz"')}</div></div>`,
+              "learning-next-step",
+            )
+          : section(
+              "建議下一步",
+              `<div class="learning-next-step"><p>本單元測驗全數答對，可以繼續下一個學習單元。</p>${link(nextCourse ? "courses/" + nextCourse.id : "courses", nextCourse ? "前往下一單元：" + nextCourse.title + " →" : "回到全部課程 →", true)}</div>`,
+              "learning-next-step",
+            )
+        : "";
   const assessment = quiz
     ? `<form id="quizForm">${quiz.questions.map((q, i) => `<fieldset><legend>${i + 1}. ${e(q.prompt)}</legend>${q.options.map((v, j) => `<label><input required type="radio" name="q${i}" value="${j}"> ${e(v)}</label>`).join("")}</fieldset>`).join("")}<button class="primary">交卷</button></form>`
     : btn("quizStart", result ? "再練習一次" : "開始單元測驗");
-  return `<a href="#courses">← 全部課程</a><h1>${e(c.title)}</h1><p>${e(c.goal)}</p><div class="two">${card("基本教材", "<p>" + e(c.lesson) + "</p>")}${card("情境與診斷", "<p>" + e(c.case) + "</p><strong>" + e(c.question) + "</strong>")}</div><p class="section">${link("room/" + c.id, "進入 AI 互動教室 →", true)}</p>${section("單元測驗", assessment)}${result ? section("最近一次結果", review(result)) : ""}`;
+  return `<p class="unit-breadcrumb"><a href="#courses">學習中心</a><span aria-hidden="true">›</span><span aria-current="page">${e(c.title)}</span></p><h1>${e(c.title)}</h1><p>${e(c.goal)}</p><div class="two course-unit-content">${card("基本教材", "<p>" + e(c.lesson) + "</p>" + courseDiagram(c))}${scenarioChallenge(s, c, t)}</div>${section("單元測驗", assessment, "unit-quiz")}${result ? section("最近一次結果", review(result), "unit-review") : ""}${nextStep}<div class="unit-next-step">${link("room/" + c.id, "進入 AI 互動教室 →", true)}</div>`;
 }
 function review(r) {
   return card(
     r.score + " / " + r.total + " 題正確",
     r.review
       .map(
-        (q) =>
-          `<details><summary>${q.selected === q.correct ? "答對" : "待複習"} · ${e(q.prompt)}</summary><p>你的作答：${e(q.options[q.selected])}<br>正解：${e(q.options[q.correct])}<br>${e(q.why)}</p></details>`,
+        (q) => {
+          const incorrect = q.selected !== q.correct;
+          return `<details ${incorrect ? "open" : ""}><summary>${incorrect ? "待複習" : "答對"} · ${e(q.prompt)}</summary><p>你的作答：${e(q.options[q.selected])}<br>正解：${e(q.options[q.correct])}<br>${e(q.why)}</p></details>`;
+        },
       )
       .join(""),
   );
@@ -82,7 +163,9 @@ export function room(s, c, ui) {
   const t = s.topics[c.id] || {},
     messages = s.messages.filter((m) => m.course === c.id),
     selected = ui.documentId ?? t.documentId ?? "";
-  const opened = matchMedia("(min-width:951px)").matches ? "open" : "";
+  const opened = matchMedia("(min-width:951px)").matches ? "open" : "",
+    hasScenario = s.scenarioMaterials.some((item) => item.courseId === c.id),
+    chatOpen = hasScenario ? (ui.chatExpanded ? "open" : "") : "open";
   const bubble = (m) =>
     `<article class="bubble ${m.role === "user" ? "user" : ""}"><small>${m.role === "user" ? "你" : "AI 教師 · " + e(m.category || "教學")}</small>${e(m.text)}${(m.sources || []).map((h) => `<details><summary>教材來源 · ${e(h.name)} · ${e(h.location)}</summary><p>${e(h.text)}</p><small>${e(h.chunkId)}</small></details>`).join("")}</article>`;
   return `<h1>AI 互動教室</h1><p>${s.mode === "Demo" ? "展示模式使用預寫教學流程與固定診斷規則。" : "Live AI 使用 Gemini，模型回答請配合來源查證。"}</p><div class="room"><details class="panel" ${opened}><summary>課程與角色</summary><label>學習主題<select id="course">${options(
@@ -103,7 +186,7 @@ export function room(s, c, ui) {
         `<details><summary>${e(n)}</summary><small>${e(d)}</small></details>`,
     )
     .join("")}</details>
- <section class="panel"><h2>${e(c.title)}</h2><div class="chat" aria-live="polite">${messages.length ? messages.map(bubble).join("") : "<p>" + e(c.case) + "</p><p><strong>" + e(c.question) + "</strong></p>" + btn("start", "開始教學回合")}</div>
+ <div class="room-content"><details class="panel room-chat" ${chatOpen}><summary>${hasScenario ? "AI 教師延伸討論（可選）" : "AI 教師對話 · " + e(c.title)}</summary><p class="muted">${hasScenario ? "情境決策練習在學習中心的單元頁；這裡可追問計算、請提示或討論其他做法。" : ""}</p><div class="chat" aria-live="polite">${messages.length ? messages.map(bubble).join("") : hasScenario ? "<p>輸入問題即可開始延伸討論。</p>" : "<p>" + e(c.case) + "</p><p><strong>" + e(c.question) + "</strong></p>" + btn("start", "開始教學回合")}</div>
  <form id="chatForm"><label>你的想法<textarea name="text" rows="3" maxlength="1400" required placeholder="寫下你的推論或想查證的問題…"></textarea></label><div class="row"><button class="primary">送出</button>${btn("mic", "語音輸入", 'type="button"')}${btn("read", "朗讀回覆", 'type="button"')}${btn("stop", "停止朗讀", 'type="button"')}</div></form><hr><div class="actions">${Object.entries(
    s.actions,
  )
@@ -114,14 +197,80 @@ export function room(s, c, ui) {
    )}</div><hr><label>選用教材<select id="materialChoice"><option value="">僅用課程教材</option>${options(
    s.documents.map((d) => [d.id, d.name]),
    selected,
- )}</select></label><label><input id="askMaterial" type="checkbox" ${selected ? "checked" : ""}> 送出時查詢選取教材</label>${upload()}</section>
+ )}</select></label><label><input id="askMaterial" type="checkbox" ${selected ? "checked" : ""}> 送出時查詢選取教材</label>${upload()}</section></div>
  <details class="panel" ${opened || t.tool ? "open" : ""}><summary>教學輔助與學習狀態</summary><p>Level ${t.level || 0} · ${e(s.levels[t.level || 0])}</p><p>${e(t.goal || c.goal)}</p><p>遷移驗證：${t.passedTransfer ? "已留下作答證據" : "尚待作答"}</p>${t.tool ? widget(t.tool) : '<p class="muted">選擇「請使用圖表說明」可在這裡操作模擬器。</p>'}<hr><h3>本回合教材來源</h3>${(messages.at(-1)?.sources || []).map((h) => "<p>" + e(h.name) + " · " + e(h.location) + "</p>").join("") || "<p>本回合尚無上傳教材引用。</p>"}${link("courses/" + c.id, "前往單元測驗")}</details></div>`;
+}
+function scenarioChallenge(s, c, t) {
+  const materials = s.scenarioMaterials.filter(
+    (item) => item.courseId === c.id && item.practice,
+  );
+  if (!materials.length) return "";
+  const result = (title, choice) =>
+    choice
+      ? `<div class="scenario-result"><strong>${e(title)}：${e(choice.label)}</strong><p>${e(choice.outcome)}</p><p><strong>想一想：</strong>${e(choice.reflection)}</p></div>`
+      : "";
+  const practiceCard = (material) => {
+    const practice = material.practice,
+      attempt = t.scenarioChallenges?.[material.id],
+      firstChoice = practice.choices.find(
+        (choice) => choice.id === attempt?.firstChoice,
+      ),
+      retryChoice = practice.retryChoices.find(
+        (choice) => choice.id === attempt?.retryChoice,
+      );
+    const form = (stage, question, choices) =>
+      `<form class="scenario-practice-form" data-scenario-form data-stage="${stage}" data-scenario-id="${e(material.id)}"><fieldset><legend>${e(question)}</legend>${choices
+        .map(
+          (choice, index) =>
+            `<label class="scenario-choice"><input type="radio" name="choice" value="${e(choice.id)}" ${index === 0 ? "required" : ""}><span>${e(choice.label)}</span></label>`,
+        )
+        .join("")}</fieldset><button class="primary">確認我的選擇</button></form>`;
+    const body =
+      attempt?.phase === "retry"
+        ? `${result("你的初次選擇", firstChoice)}<div class="scenario-retry-condition"><strong>條件改變</strong><p>${e(practice.retryScenario)}</p></div>${form("retry", practice.retryQuestion, practice.retryChoices)}`
+        : attempt?.phase === "complete"
+          ? `${result("你的初次選擇", firstChoice)}${result("條件改變後的選擇", retryChoice)}<p class="muted">完成兩輪判斷。情境結果是比較依據；真實決策仍需核對自己的條件與資料。</p><div class="row">${btn("scrollTo", "接著完成單元測驗 ↓", 'data-target="unit-quiz"')}${btn("scenarioReset", "重新挑戰情境", `data-scenario-id="${e(material.id)}"`)}</div>`
+          : form("decision", practice.question, practice.choices);
+    const titleId = "scenario-practice-" + material.id + "-title";
+    return `<section class="scenario-practice" aria-labelledby="${e(titleId)}"><h3 id="${e(titleId)}">情境決策練習</h3><div class="scenario-callout"><strong>${e(material.title)}</strong><p>${e(material.scenario)}</p></div><dl class="scenario-facts">${material.facts.map((fact) => `<div><dt>${e(fact.label)}</dt><dd>${e(fact.value)}</dd></div>`).join("")}</dl><p>先選一個做法，看看可能的影響；再依改變後的條件重新判斷。</p>${body}</section>`;
+  };
+  return `<div class="scenario-practices">${materials.map(practiceCard).join("")}</div>`;
 }
 function upload() {
   return '<label>新增教材（最多 3 MiB）<input id="upload" type="file" accept=".pdf,.csv,.txt,.png,.jpg,.jpeg"></label><small>PDF 需有文字層。圖片理解需要 Live AI。</small>';
 }
+function scenarioMaterial(s) {
+  return card(
+    "生活理財情境教材",
+    '<p>六個單元都有情境決策練習，部分單元提供多題；情境背景與作答放在單元頁，這裡保留延伸計算與解析。所有數字皆為教學模擬，不構成個人財務建議。</p><div class="scenario-list">' +
+      s.scenarioMaterials
+        .map(
+          (material, index) => {
+            const course = s.courses.find(
+              (item) => item.id === material.courseId,
+            );
+            return `<details class="scenario-item"><summary><span class="scenario-number">${String(index + 1).padStart(2, "0")}</span><span class="scenario-title"><strong>${e(material.title)}</strong><small>${e(material.goal)}</small></span></summary><div class="scenario-content"><p>情境背景與互動作答請至對應單元進行。</p>${course ? link("courses/" + course.id, "前往" + course.title + "單元練習 →") : ""}<details class="scenario-answer"><summary>展開計算與解析</summary><ol class="scenario-calculations">${material.calculations.map((step) => `<li>${e(step)}</li>`).join("")}</ol><p class="scenario-takeaway"><strong>重點：</strong>${e(material.takeaway)}</p><section class="scenario-transfer"><h4>遷移練習</h4><p>${e(material.transferQuestion)}</p><details><summary>查看遷移題解析</summary><p>${e(material.transferExplanation)}</p></details></section></details></div></details>`;
+          },
+        )
+        .join("") +
+      "</div>",
+  );
+}
 export function library(s) {
-  return `<h1>教材知識庫</h1><p>上傳教材後可預覽段落、建立閱讀主題，並在教室核對實際引用。</p><section class="card">${upload()}</section>${section("我的教材", s.documents.length ? '<div class="grid">' + s.documents.map((d) => card(d.name, `<small>${e(d.status)} · ${d.count} 個片段</small><p class="preview">${e(d.preview)}</p><div class="actions" data-doc="${d.id}">${btn("preview", "檢視全部片段")}${btn("docTopic", d.topic ? "開啟教材主題" : "建立學習主題")}${btn("useDoc", "帶入教室")}${btn("deleteDoc", "刪除教材")}</div>`)).join("") + "</div>" : '<p class="card">尚未上傳教材。可先用一段 TXT 測試教材查證。</p>')}<div id="preview"></div>`;
+  const documents = s.documents.length
+    ? `<h3>已上傳教材 <span class="tag">${s.documents.length} 份</span></h3><div class="uploaded-grid">` +
+      s.documents
+        .map((d) => {
+          const started = s.messages.some(
+            (message) =>
+              message.course === "doc-" + d.id && message.role === "tutor",
+          );
+          return `<article class="card uploaded-card"><div class="uploaded-card-heading"><div><small>${e(d.status)}</small><h4>${e(d.name)}</h4></div><span class="tag">${d.count} 個片段</span></div><div class="uploaded-preview"><strong>內容預覽</strong><p>${e(d.preview)}</p></div><div class="actions material-actions" data-doc="${d.id}">${btn("docTopic", started ? "繼續教材引導" : "開始教材引導", 'class="primary"')}${btn("preview", "檢視片段")}${btn("useDoc", "帶入教室")}${btn("deleteDoc", "刪除")}</div></article>`;
+        })
+        .join("") +
+      "</div>"
+    : '<div class="upload-empty"><h3>還沒有上傳教材</h3><p>上傳後，文件會列在這裡。你可以預覽解析片段、建立專屬學習主題，或帶到教室查證。</p></div>';
+  return `<h1>教材知識庫</h1><p>內建情境教材可直接閱讀；上傳教材後，按「開始教材引導」，AI 會依內容開啟對話並引用相關片段。</p>${section("內建情境教材", scenarioMaterial(s))}${section("我的上傳教材", `<div class="upload-panel"><div><h3>新增自己的教材</h3><p>支援 PDF、CSV、TXT 與圖片，單檔最多 3 MiB。PDF 需要文字層；圖片理解需要 Live AI。</p></div><div>${upload()}</div></div>${documents}`)}<div id="preview"></div>`;
 }
 function hallucinationChecks(s) {
   const checks = (s.results || [])
@@ -160,7 +309,9 @@ function hallucinationChecks(s) {
   return formHtml + '<div class="grid">' + itemsHtml + "</div>";
 }
 export function lab(s, id) {
-  return `<h1>互動實驗室</h1><p>調整假設，觀察結果與曲線。所有數字皆為教育模擬。</p><div class="row">${Object.entries(
+  if (id === "check")
+    return `<h1>互動實驗室</h1><p>依來源、期間與計算口徑檢查一則金融敘述。</p>${section("理財敘述查核", hallucinationChecks(s))}${link("lab/compound", "前往互動模擬器")}`;
+  return `<h1>互動實驗室</h1><p>調整假設，觀察計算結果；適用時會以圖表呈現。所有數字皆為教育模擬。</p><div class="row">${Object.entries(
     tools,
   )
     .map(([k, v]) => link("lab/" + k, v.name, id === k))

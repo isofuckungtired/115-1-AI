@@ -9,8 +9,9 @@
 | knowledge-grounding | 評估查詢詞、結果相關度及引用 | materials.py；測 TXT/CSV/PDF、外部來源 ID 被拒 | 待補 |
 | financial-visualization | 校對公式、圖例、單位、鍵盤操作 | finance.mjs、widgets.mjs；Node 公式與瀏覽器測試 | 待補 |
 | adaptive-assessment | 校訂誘答項、分數與回饋 | assessment.py；六門課組卷、重送防護及成績重載 | 待補 |
-| financial-scenario | 編寫不重複的案例與新情境 | courses.json、teaching.py；檢查情境標示及遷移題 | 待補 |
+| financial-scenario | 交付新手理財案例、提問引導、遷移題與個別化回饋素材 | `content/financial-scenario-materials.json`、`coach/teaching.py`、`coach/assessment.py`；驗證情境接入與錯題回饋 | 郭雅芳 |
 | finance-hallucination-check | 檢查理財敘述高風險承諾、誇大報酬與查核清單 | `coach/hallucination.py`、`/api/hallucination-check`、`output.schema.json` 驗證、互動實驗室介面與單元測試通過 | 許安杰（已完成） |
+| budget-cash-flow-coach | 引導辨別收入、支出、結餘與預算優先順序 | budget 課程、teaching.py；測試提示內容與角色執行紀錄 | 郭雅芳 |
 
 ## 修改一個 Skill
 

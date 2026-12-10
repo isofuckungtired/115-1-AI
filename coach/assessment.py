@@ -2,7 +2,7 @@ import secrets
 import uuid
 
 from . import model
-from .common import Problem, now, topic
+from .common import COURSES, Problem, now, topic
 from .registry import SKILLS
 
 
@@ -76,21 +76,34 @@ def feedback(state, sid):
             if wrong
             else "下一步可嘗試不同情境，口頭說明解法。"
         )
+        if wrong:
+            parts.append("這題的解題重點：" + wrong["why"])
+            course = COURSES.get(last["course"])
+            if course:
+                parts.append("可先回想這個提示：" + course["hint"])
     if evidence:
-        _, t = evidence[-1]
+        course_id, t = max(evidence, key=lambda item: item[1]["evidence"][-1]["at"])
         parts.append(
             f"在「{t['goal']}」的練習中已有 {t['attempts']} 次作答，使用提示按鈕 {t['hints']} 次。"
         )
+        if t["misconceptions"]:
+            parts.append(
+                "先前曾出現的觀念迷思：" + "、".join(t["misconceptions"][-2:]) + "。"
+            )
         parts.append(
             "試著在新情境獨立解釋一次。"
             if not t["passedTransfer"]
             else "已留下遷移作答證據，可隔天再次練習。"
         )
+        course = COURSES.get(course_id)
+        if not t["passedTransfer"] and course:
+            parts.append("遷移練習：" + course["transfer"])
     value = " ".join(parts)
     if model.live():
         value = model.generate(
             sid,
-            SKILLS["adaptive-assessment"]["instructions"] + " 依據資料整理具體回饋。",
+            SKILLS["adaptive-assessment"]["instructions"]
+            + " 只依據提供的作答、錯題解析與遷移證據，指出一個具體下一步；保持鼓勵，不推測學員能力，也不提供個人化投資建議。",
             {"evidence": value},
             model.text_schema("feedback", 700),
         )["feedback"]

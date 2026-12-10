@@ -15,6 +15,7 @@ from werkzeug.exceptions import HTTPException
 from coach import assessment, hallucination, materials, model, store
 from coach.common import ROOT, Problem, checked_text, now, topic
 from coach.registry import ROLES, SKILLS, Registry
+from coach.scenarios import SCENARIO_LIST, SCENARIOS_BY_ID
 from coach.teaching import ACTIONS, LEVELS, teach
 
 load_dotenv(ROOT / ".env")
@@ -129,10 +130,22 @@ def view(state):
             | {"count": len(d["chunks"]), "preview": d["chunks"][0]["text"]}
             for d in state["documents"].values()
         ],
+        "scenarioMaterials": SCENARIO_LIST,
         "courses": [
             {
                 k: c[k]
-                for k in ("id", "title", "goal", "lesson", "case", "question", "tool")
+                for k in (
+                    "id",
+                    "title",
+                    "goal",
+                    "lesson",
+                    "case",
+                    "question",
+                    "explanation",
+                    "transfer",
+                    "transferExplanation",
+                    "tool",
+                )
             }
             for c in catalog.values()
         ],
@@ -258,6 +271,55 @@ def quiz(state, registry, action=None):
     )
 
 
+@app.post("/api/scenario/answer")
+@mutation
+def scenario_answer(state, registry):
+    body = payload()
+    course_id = checked_text(body.get("course"), 80)
+    scenario_id = checked_text(body.get("scenarioId"), 80)
+    stage = checked_text(body.get("stage"), 20)
+    course = materials.courses(state).get(course_id)
+    scenario = SCENARIOS_BY_ID.get(scenario_id)
+    if not course or not scenario or scenario["courseId"] != course_id:
+        raise Problem("找不到此課程的情境練習。", 404)
+
+    challenges = topic(state, course).setdefault("scenarioChallenges", {})
+    if stage == "reset":
+        challenges.pop(scenario_id, None)
+        event(state, "情境練習", scenario["title"] + " · 重新開始")
+        return
+    if stage not in {"decision", "retry"}:
+        raise Problem("情境練習階段無效。")
+
+    choice_id = checked_text(body.get("choice"), 80)
+    practice = scenario.get("practice", {})
+    choices = practice.get("choices" if stage == "decision" else "retryChoices", [])
+    if not any(choice["id"] == choice_id for choice in choices):
+        raise Problem("找不到此情境選項。")
+
+    record = challenges.get(scenario_id)
+    if stage == "decision":
+        if record and record["phase"] == "retry":
+            raise Problem("請先完成第二輪情境判斷。", 409)
+        challenges[scenario_id] = {
+            "phase": "retry",
+            "firstChoice": choice_id,
+            "retryChoice": None,
+        }
+    else:
+        if not record or record["phase"] != "retry":
+            raise Problem("請先完成第一輪情境判斷。", 409)
+        record["phase"] = "complete"
+        record["retryChoice"] = choice_id
+
+    state["current"] = course_id
+    event(
+        state,
+        "情境練習",
+        scenario["title"] + (" · 初次決策" if stage == "decision" else " · 條件改變後重試"),
+    )
+
+
 @app.post("/api/feedback")
 @mutation
 def feedback(state, registry):
@@ -333,10 +395,13 @@ def activity(state, registry):
         if 0 < elapsed <= 40:
             state["seconds"] += int(elapsed)
     elif body.get("kind") == "lab" and body.get("tool") in {
+        "budget",
         "compound",
         "inflation",
         "return",
         "allocation",
+        "risk",
+        "check",
     }:
         event(state, "實驗室", body["tool"])
     elif body.get("kind") != "enter":
