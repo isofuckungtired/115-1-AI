@@ -125,7 +125,7 @@ flowchart LR
 | --- |--- |
 | 莊維仁 | 完成 `advice-guardrail`（理財建議護欄）：包含 `skills/advice-guardrail/`、`coach/guardrail.py`、文字作答的攔截與轉向、教室訊息提示卡、Skills Center 開發者顯示與單元測試 |
 | 郭雅芳 | 負責 `financial-scenario`：設計新手理財案例、提問引導、遷移題與個別化回饋；並負責 `budget-cash-flow-coach`：引導辨別收入、支出、結餘與預算優先順序。 |
-| 李科翰 | 建構 FinCoach AI V1.0 第一版基礎系統。個人 Skill 為 `financial-decision-review`（金融決策推理與反思），包含兩輪決策理由、四項推理面向、證據引用、反思問題與前後決策比較。[PR #1](https://github.com/isofuckungtired/115-1-AI/pull/1) · [PR #6](https://github.com/isofuckungtired/115-1-AI/pull/6) |
+| 李科翰 | 建置 FinCoach AI V1.0 第一版基礎系統。個人 Skill 為 `financial-decision-review`（金融決策推理與反思），包含兩輪決策理由、四項推理面向、證據引用、反思問題與前後決策比較。[PR #1](https://github.com/isofuckungtired/115-1-AI/pull/1) · [PR #6](https://github.com/isofuckungtired/115-1-AI/pull/6) |
 | 許安杰 | 完成 `finance-hallucination-check`（理財敘述幻覺查核）：包含 `skills/finance-hallucination-check/`、`coach/hallucination.py`、`/api/hallucination-check` 端點、`registry.run` Schema 驗證與互動實驗室前端查核介面，單元測試通過 |
 
 ## 10. 專案結構與使用方式
