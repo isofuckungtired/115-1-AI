@@ -305,10 +305,17 @@ class BrowserFlow(unittest.TestCase):
                 compound = page.locator(".material-item").nth(1)
                 compound.locator(":scope > summary").click()
                 compound.locator(".library-activity > summary").first.click()
-                expect(compound.locator(".material-line-chart")).to_be_visible()
+                chart = compound.locator(".material-line-chart")
+                expect(chart).to_be_visible()
+                expect(chart).to_contain_text("第 0 年")
+                expect(chart).to_contain_text("第 10 年")
                 self.assertIn(
                     "16,288.95",
-                    compound.locator(".material-line-chart").get_attribute("aria-label"),
+                    chart.get_attribute("aria-label"),
+                )
+                self.assertIn(
+                    "單利：10,000、10,500",
+                    chart.get_attribute("aria-label"),
                 )
                 etf = page.locator(".material-item").nth(3)
                 etf.locator(":scope > summary").click()

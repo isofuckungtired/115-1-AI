@@ -294,9 +294,12 @@ function libraryChart(data, title) {
   )
     throw Error(`「${title}」的圖表資料格式不正確。`);
 
+  const xAxisStart = Number.isSafeInteger(data.x_axis_start)
+    ? data.x_axis_start
+    : 1;
   const labels = Array.isArray(data.x_axis)
     ? data.x_axis
-    : series[0].values.map((_, index) => `第 ${index + 1} ${data.x_axis}`);
+    : series[0].values.map((_, index) => `第 ${index + xAxisStart} ${data.x_axis}`);
   if (series.some((item) => item.values.length !== labels.length))
     throw Error(`「${title}」的圖表標籤與數據筆數不一致。`);
 
