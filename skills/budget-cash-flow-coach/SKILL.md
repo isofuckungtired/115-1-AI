@@ -1,6 +1,7 @@
 ---
 name: budget-cash-flow-coach
 description: 引導學生拆解收入、支出與結餘，練習安排預算和預備金。
+metadata: {"developer": "郭雅芳"}
 ---
 
 ## 啟用條件

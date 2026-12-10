@@ -418,9 +418,17 @@ class BrowserFlow(unittest.TestCase):
                     page.get_by_role("heading", name="開發與維運 Skills")
                 ).to_be_visible()
                 expect(page.get_by_text("Accessibility Engineering")).to_be_visible()
-                expect(
-                    page.get_by_text("開發者：莊維仁")
-                ).to_be_visible()
+                authors = {
+                    "advice-guardrail": "莊維仁",
+                    "financial-scenario": "郭雅芳",
+                    "budget-cash-flow-coach": "郭雅芳",
+                    "finance-hallucination-check": "許安杰",
+                    "金融決策推理與反思 · Financial Decision Review": "李科翰",
+                }
+                for title, author in authors.items():
+                    heading = page.get_by_role("heading", name=title, exact=True)
+                    expect(heading.locator("..")).to_contain_text(f"開發者：{author}")
+                expect(page.get_by_text("李科翰建構 FinCoach AI V1.0")).to_be_visible()
                 expect(
                     page.get_by_role("heading", name="unslop", exact=True)
                 ).to_be_visible()
