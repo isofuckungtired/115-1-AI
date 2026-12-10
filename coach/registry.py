@@ -44,6 +44,7 @@ OWNERS = {
     "knowledge-grounding": "knowledge",
     "financial-visualization": "visual",
     "adaptive-assessment": "assessment",
+    "financial-decision-review": "assessment",
     "financial-scenario": "tutor",
     "finance-hallucination-check": "knowledge",
     "budget-cash-flow-coach": "tutor",
@@ -62,11 +63,13 @@ def load_skills():
             (ROOT / "skills" / key / "output.schema.json").read_text("utf8")
         )
         Draft202012Validator.check_schema(schema)
+        metadata = json.loads(header.get("metadata", "{}"))
         skills[key] = {
             "outputSchema": schema,
             "id": key,
             "agentId": agent,
             "description": header["description"],
+            **{field: metadata[field] for field in ("developer", "displayName") if field in metadata},
             "instructions": body.strip(),
         }
     return skills

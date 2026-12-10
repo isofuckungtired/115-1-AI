@@ -269,6 +269,13 @@ main.addEventListener("submit", (evt) => {
         scenarioId: form.dataset.scenarioId,
         stage: form.dataset.stage,
         choice: values.get("choice"),
+        reason: values.get("reason"),
+        confidence: values.get("confidence") ? Number(values.get("confidence")) : null,
+      }),
+      () => requestAnimationFrame(() => {
+        const title = document.getElementById(`scenario-practice-${form.dataset.scenarioId}-title`);
+        const feedback = title?.closest("section")?.querySelectorAll(".decision-feedback");
+        feedback?.[feedback.length - 1]?.focus();
       }),
     );
   } else if (form.id === "quizForm") {

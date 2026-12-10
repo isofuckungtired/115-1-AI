@@ -1,0 +1,145 @@
+{
+  "emergency-budget": {
+    "decision": {
+      "choice": "repair-first",
+      "data": "收入扣掉支出只剩5000元，修繕要6000元所以還差1000元"
+    },
+    "retry": {
+      "choice": "check-and-plan",
+      "data": "結餘1000元加上預備金3000元，離修繕費9000元還差5000元"
+    },
+    "risk": "拖延修繕可能影響通勤安全",
+    "limits": "平板可以延後，通勤修繕比較急迫",
+    "tradeoff": "我願意延後買平板，先保留修繕需要的現金"
+  },
+  "changing-interest": {
+    "decision": {
+      "choice": "new-balance-new-rate",
+      "data": "第二年本金是10500元，乘以2%得到210元"
+    },
+    "retry": {
+      "choice": "retry-current-rate",
+      "data": "第二年本金是10500元，改用4%計算得到420元"
+    },
+    "risk": "沿用舊利率會高估第二年的利息",
+    "limits": "利息留在帳戶，所以第二年要把利息算進本金",
+    "tradeoff": "我採用新利率計息，沿用第一年利率會高估利息"
+  },
+  "inflation-purchasing-power": {
+    "decision": {
+      "choice": "compare-basket",
+      "data": "存款10200元低於用品10300元，所以買不起一整籃"
+    },
+    "retry": {
+      "choice": "retry-price-compare",
+      "data": "存款10200元高於用品10100元，所以買得起一整籃"
+    },
+    "risk": "只看名目金額會高估能買的商品數量",
+    "limits": "我要比較一年後同一籃商品能買多少",
+    "tradeoff": "我比較同一籃用品的價格，因為帳戶金額增加未必買得更多"
+  },
+  "overlap-concentration": {
+    "decision": {
+      "choice": "weighted-overlap",
+      "data": "共同曝險60%，共同持股跌10%會讓整體跌6%"
+    },
+    "retry": {
+      "choice": "retry-weighted",
+      "data": "共同曝險54%，共同持股跌10%會讓整體跌5.4%"
+    },
+    "risk": "共同持股下跌會同時拉低兩檔基金",
+    "limits": "要評估分散程度，必須考慮實際投入權重",
+    "tradeoff": "我採用加權曝險，因為單看基金檔數會低估集中風險"
+  },
+  "stock-total-return": {
+    "decision": {
+      "choice": "include-price-and-dividend",
+      "data": "每股價差虧3元加上股利2元，100股合計虧100元"
+    },
+    "retry": {
+      "choice": "retry-total-return",
+      "data": "每股價差賺2元加上股利2元，100股合計賺400元"
+    },
+    "risk": "忽略價差可能把虧損當成獲利",
+    "limits": "目標是衡量整筆交易，所以要合併價差與股利",
+    "tradeoff": "我把價差和股利一起計算，因為只看配息會漏掉股價的影響"
+  },
+  "source-claim-check": {
+    "decision": {
+      "choice": "request-verifiable-data",
+      "data": "貼文宣稱報酬30%，卻沒有交代計算期間"
+    },
+    "retry": {
+      "choice": "retry-check-source-and-basis",
+      "data": "曲線有2023至2024年的日期，仍缺原始資料"
+    },
+    "risk": "缺少資金流資料可能誤判報酬",
+    "limits": "要跟其他績效比較，期間和費用口徑必須相同",
+    "tradeoff": "我選擇先索取原始資料，雖然要多花時間但能核對報酬"
+  },
+  "variable-income-budget": {
+    "decision": {
+      "choice": "check-low-month",
+      "data": "淡季收入20000元低於必要支出22000元"
+    },
+    "retry": {
+      "choice": "retry-map-low-month",
+      "data": "淡季收入21000元低於支出22000元，未簽約就差1000元"
+    },
+    "risk": "淡季收入不足可能無法持續支付服務費",
+    "limits": "簽約後每月都要付款，必須檢查淡季現金流",
+    "tradeoff": "我先試算淡季缺口，因為只看旺季會忽略固定承諾"
+  },
+  "early-start-compound": {
+    "decision": {
+      "choice": "compare-time",
+      "data": "同為10000元本金和5%利率，持有10年比5年多五次計息"
+    },
+    "retry": {
+      "choice": "retry-time-and-assumption",
+      "data": "同為10000元本金和3%利率，持有10年比5年多五次計息"
+    },
+    "risk": "把固定的模擬利率當成保證會高估實際收益",
+    "limits": "要比較時間效果，兩人本金和利率必須相同",
+    "tradeoff": "我比較持有期間，因為控制本金與利率才能看出時間的效果"
+  },
+  "stock-transaction-cost": {
+    "decision": {
+      "choice": "include-both-fees",
+      "data": "賣出淨收入5094.90元減買進支出5005元，淨利89.90元"
+    },
+    "retry": {
+      "choice": "retry-net-cost",
+      "data": "賣出淨收入5044.95元減買進支出5005元，淨利39.95元"
+    },
+    "risk": null,
+    "limits": "要算淨利就必須扣掉買賣兩端的費用",
+    "tradeoff": "我採用扣除兩端費用的損益，因為只算價差會高估收入"
+  },
+  "etf-fee-comparison": {
+    "decision": {
+      "choice": "estimate-and-compare",
+      "data": "一年費用800元減150元，兩者差650元"
+    },
+    "retry": {
+      "choice": "retry-calculate-amount",
+      "data": "一年費用1000元減400元，兩者差600元"
+    },
+    "risk": "只比較費用率可能忽略追蹤差異",
+    "limits": "比較一年的費用要固定投入金額與持有期間",
+    "tradeoff": "我先換算成相同本金的費用，因為只看費率無法知道金額差"
+  },
+  "ai-source-date-check": {
+    "decision": {
+      "choice": "check-date-and-definition",
+      "data": "0.20%和0.35%的費率需要核對來源日期與定義"
+    },
+    "retry": {
+      "choice": "retry-compare-same-metric",
+      "data": "官方0.35%是管理費，舊網誌0.20%說的是年度總費用"
+    },
+    "risk": "把不同費率定義當成同一項可能誤判成本",
+    "limits": "要核對現行費率，資料的日期與範圍都要一致",
+    "tradeoff": "我先查官方文件的費率定義，因為平均兩個數值會混淆計算口徑"
+  }
+}

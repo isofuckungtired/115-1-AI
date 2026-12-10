@@ -814,6 +814,19 @@ details.panel,
   width: auto;
   margin-top: 0.3em;
 }
+.decision-feedback {
+  overflow-wrap: anywhere;
+}
+.decision-feedback dl > div {
+  border-top: 1px solid var(--rule);
+  padding: var(--s2) 0;
+}
+.decision-feedback dt {
+  font-weight: 600;
+}
+.decision-feedback dd {
+  margin-inline-start: 0;
+}
 .scenario-result,
 .scenario-retry-condition {
   margin: var(--s3) 0;

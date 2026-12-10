@@ -12,7 +12,7 @@ from flask import Flask, jsonify, make_response, request, send_from_directory
 from flask.json.provider import DefaultJSONProvider
 from werkzeug.exceptions import HTTPException
 
-from coach import assessment, hallucination, materials, model, store
+from coach import assessment, decision_review, hallucination, materials, model, store
 from coach.common import ROOT, Problem, checked_text, now, topic
 from coach.registry import ROLES, SKILLS, Registry
 from coach.scenarios import SCENARIO_LIST, SCENARIOS_BY_ID
@@ -135,6 +135,7 @@ def view(state):
             for d in state["documents"].values()
         ],
         "scenarioMaterials": SCENARIO_LIST,
+        "decisionReviews": state.get("decisionReviews", []),
         "libraryMaterials": LIBRARY_MATERIALS,
         "courses": [
             {
@@ -299,14 +300,15 @@ def scenario_answer(state, registry):
     choice_id = checked_text(body.get("choice"), 80)
     practice = scenario.get("practice", {})
     choices = practice.get("choices" if stage == "decision" else "retryChoices", [])
-    if not any(choice["id"] == choice_id for choice in choices):
+    choice = next((item for item in choices if item["id"] == choice_id), None)
+    if choice is None:
         raise Problem("找不到此情境選項。")
 
     record = challenges.get(scenario_id)
     if stage == "decision":
         if record and record["phase"] == "retry":
             raise Problem("請先完成第二輪情境判斷。", 409)
-        challenges[scenario_id] = {
+        record = challenges[scenario_id] = {
             "phase": "retry",
             "firstChoice": choice_id,
             "retryChoice": None,
@@ -316,6 +318,8 @@ def scenario_answer(state, registry):
             raise Problem("請先完成第一輪情境判斷。", 409)
         record["phase"] = "complete"
         record["retryChoice"] = choice_id
+
+    decision_review.record_round(state, registry, scenario, stage, choice, body, record)
 
     state["current"] = course_id
     event(

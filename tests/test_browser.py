@@ -140,17 +140,23 @@ class BrowserFlow(unittest.TestCase):
                 practice.get_by_label(
                     "用 10,500 元乘上第二年的 2%。", exact=True
                 ).check()
+                practice.get_by_label("決策理由（必填）").fill("用10500元乘以2%得到210元。")
+                practice.get_by_label("信心程度").select_option("3")
                 practice.get_by_role("button", name="確認我的選擇").click()
                 expect(practice.locator(".scenario-result")).to_contain_text(
                     "第二年利息是 210 元"
                 )
+                expect(practice.get_by_role("heading", name="第一輪推理證據")).to_be_visible()
+                expect(practice.get_by_role("region", name="第一輪推理證據")).to_be_focused()
                 expect(practice.locator(".scenario-retry-condition")).to_contain_text(
                     "第二年利率改為 4%"
                 )
                 practice.get_by_label(
                     "用 10,500 元乘上第二年的 4%，得到 420 元。", exact=True
                 ).check()
+                practice.get_by_label("維持或改變決策的理由").fill("用10500元乘以4%得到420元。")
                 practice.get_by_role("button", name="確認我的選擇").click()
+                expect(practice.get_by_text("兩輪理由比較", exact=True)).to_be_visible()
                 expect(practice.locator(".scenario-result").last).to_contain_text(
                     "計算出 420 元"
                 )
@@ -165,12 +171,14 @@ class BrowserFlow(unittest.TestCase):
                 practice.get_by_label(
                     "用 10,500 元乘上第二年的 2%。", exact=True
                 ).check()
+                practice.get_by_label("決策理由（必填）").fill("本金和利率都要核對。")
                 practice.get_by_role(
                     "button", name="確認我的選擇"
                 ).click()
                 practice.get_by_label(
                     "用 10,500 元乘上第二年的 4%，得到 420 元。", exact=True
                 ).check()
+                practice.get_by_label("維持或改變決策的理由").fill("改用這期的利率。")
                 practice.get_by_role(
                     "button", name="確認我的選擇"
                 ).click()
@@ -380,6 +388,9 @@ class BrowserFlow(unittest.TestCase):
                 page.locator('nav a[href="#history"]').click()
                 page.reload()
                 expect(page.locator("main")).to_contain_text("3 / 3 題正確")
+                archive = page.locator("details").filter(has_text="用10500元乘以4%得到420元。").first
+                archive.locator("summary").first.click()
+                expect(archive.get_by_text("兩輪理由比較", exact=True)).to_be_visible()
                 page.get_by_text("依紀錄產生回饋").click()
                 expect(page.locator("main")).to_contain_text("答對 2/3")
                 for key in (
@@ -399,6 +410,7 @@ class BrowserFlow(unittest.TestCase):
                         key,
                     )
                 expect(page.locator("main")).to_contain_text("Skill 執行紀錄")
+                expect(page.get_by_role("heading", name="金融決策推理與反思 · Financial Decision Review")).to_be_visible()
                 expect(
                     page.get_by_role("heading", name="開發與維運 Skills")
                 ).to_be_visible()
