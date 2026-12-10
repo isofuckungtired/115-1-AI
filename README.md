@@ -1,10 +1,151 @@
 # FinCoach AI V1.0｜AI 蘇格拉底式金融學習教練
 
-給金融初學者的繁體中文教室。可以從「複利與時間價值」開始，先回答第二年如何計息，再調整圖表、上傳教材並完成單元測驗。教學資料與模擬均供課堂使用。
+## 1. 專案介紹
 
-## 在本機開啟
+FinCoach AI 是 AI 課程的小組期末作品，為 18–35 歲、剛接觸金融的學員提供繁體中文學習環境。學員可以用文字或語音與 AI 教師互動，操作圖表、練習金融情境，並回到教材原文核對 AI 回答。系統以多智能體分工、執行期 Skills 與檢索增強生成（RAG）支援教學。
 
-需要 Python 3.13。建置與前端測試使用 Node.js 22.14 以上。前端沒有 npm 套件依賴。在此儲存庫根目錄執行：
+目前包含 **6 門課、11 個情境案例、6 項互動模擬、6 個 Agent 與 10 個執行期 Skills**。案例、數字與模擬均供課堂學習。[正式網站](https://1151ai.vercel.app/)
+
+## 2. 背景與製作動機
+
+金融初學者可能會套公式，卻說不出計息依據或風險從哪裡來。面對流暢的 AI 回答，也可能略過來源、日期和計算口徑，直接採用建議。團隊從 Design Thinking 的需求假設出發，把問題定義為可觀察的學習行為。學員能不能先說明自己的判斷，再指出支持它的資料，並在條件改變後重新檢查理由。[需求與問題定義](docs/design-thinking.md) · [製作動機](docs/motivation.md)
+
+## 3. 專題目標
+
+- 理解收支、複利、投資工具、風險與報酬等基礎概念。
+- 先用自己的話說明判斷，再用提示、圖表或新情境檢查理解。
+- 辨識金融敘述的證據、成本、風險與限制，練習查證 AI 回答。
+- 比較條件改變前後的決策理由，透過評量與學習歷程回顧思考過程。
+
+## 4. 核心功能
+
+| 功能 | 學員可以做什麼 |
+| --- | --- |
+| 金融主題學習 | 閱讀理財基礎、複利與時間價值、股票基礎、ETF 與基金、風險與報酬、金融資訊判讀六門課。 |
+| 蘇格拉底式引導與適性鷹架 | 使用蘇格拉底引導、知識講解或情境挑戰模式，逐步取得線索、圖表或完整說明。 |
+| 情境案例與兩輪決策反思 | 先選方案、寫理由、選填信心，再依新條件重做。回饋引用原句，分別說明資料使用、風險辨識、目標與限制、決策合理性。 |
+| 多模態介面 | 在支援的瀏覽器使用語音輸入與朗讀，搭配圖表學習。Live AI 可解析圖片教材。 |
+| 互動模擬 | 調整收支、單複利、購買力、投資損益、資產配置及情境期望報酬試算的參數。 |
+| 教材上傳與 RAG | 上傳文字層 PDF、UTF-8 TXT、CSV 或 Live AI 支援的 PNG／JPEG。選取教材後查詢對應頁碼或段落。 |
+| AI 幻覺查核 | 在實驗室貼上金融敘述，檢查高風險承諾、報酬說法與可查證的線索。 |
+| 理財建議護欄 | 教室收到個人化買賣、保證獲利或即時報價要求時，轉向成本、風險與來源查證。 |
+| 學習歷程與評量 | 完成單元測驗，查看作答、提示使用、兩輪理由與學習回饋。 |
+| Skills Center | 查看執行期 Skills 的用途、角色、已確認作者及當前 Session 的執行紀錄。 |
+
+## 5. 系統流程
+
+```mermaid
+flowchart TD
+  Start["進入 FinCoach AI"] --> Choose{"選擇學習路徑"}
+  Choose --> Topic["閱讀主題與金融案例"]
+  Choose --> Chat["在 AI 教室自由提問"]
+  Choose --> Upload["在知識庫上傳與選取教材"]
+  Choose --> Verify["到實驗室查核金融敘述"]
+  Topic --> First["第一輪選擇與理由"]
+  First --> Review["四面向回饋與反思問題"]
+  Review --> Retry["依新條件再次選擇、寫理由並比較"]
+  Topic --> Quiz["單元評量"]
+  Retry -. "可接續" .-> Quiz
+  Upload -. "以教材提問" .-> Chat
+  Chat --> Tutor["護欄判斷及 AI 引導，可依需求檢索來源"]
+  Tutor --> History["學習歷程與回饋"]
+  Quiz --> History
+  Retry --> History
+  Verify -. "執行紀錄" .-> History
+```
+
+## 6. 系統與技術架構
+
+```mermaid
+flowchart LR
+  UI["Web App · 多模態介面"] <-->|"同源 API"| API["Flask · Session 與輸入驗證"]
+  API --> Logic["教學規則與情境回合"]
+  Logic --> Agents["Agents · Skill Registry 與 Schema"]
+  Agents --> Model["Demo 規則或 Gemini Adapter"]
+  Data["內建課程與案例"] --> Logic
+  Upload["上傳教材片段與來源位置"] --> RAG["關鍵字檢索"]
+  Agents -->|"依需求查詢"| RAG
+  RAG -->|"引文與位置"| Agents
+  API <-->|"Session 狀態及紀錄"| DB["SQLite／PostgreSQL"]
+```
+
+| 架構層 | 目前實作 |
+| --- | --- |
+| Web App 與多模態介面 | 原生 HTML、CSS、JavaScript。瀏覽器處理圖表、模擬及支援的語音操作。 |
+| 邏輯、Agents 與 Skills | Python／Flask 驗證請求並執行教學與評量邏輯。Registry 管理執行權限、輸出 Schema 及紀錄。 |
+| 模型 | Demo 以規則執行。Live AI 由伺服器端 Google Gemini API 提供結構化回應與圖片理解。 |
+| 資料來源與 RAG | 內建 JSON 提供課程、題庫與案例。對選定的上傳教材依中文雙字、英數詞與詞頻檢索，保留原文位置。 |
+| 儲存與部署 | 本機預設 SQLite，Vercel 使用 PostgreSQL（可用 Supabase），由匿名 Session 隔離學習資料。GitHub 管理版本與 PR。 |
+
+[完整架構與資料流程](docs/architecture.md)
+
+## 7. Agents 與 Skills
+
+| Agent | 職責 |
+| --- | --- |
+| Orchestrator（教學協調員） | 依操作與狀態協調路由及紀錄。 |
+| Tutor（AI 教師） | 提問、解釋、引導情境及處理理財建議護欄。 |
+| Diagnostic（診斷助教） | 觀察作答的概念證據、辨識困難及迷思。 |
+| Knowledge（資料查核員） | 檢索教材、定位引文及檢查金融敘述的風險線索。 |
+| Visual（視覺助教） | 依課程選擇受控的金融模擬工具。 |
+| Assessment（評量助教） | 組卷、評分、整理學習回饋及評閱兩輪決策理由。 |
+
+| 執行期 Skill | Agent | 功能 |
+| --- | --- | --- |
+| `socratic-tutoring` | Tutor | 依模式與鷹架提出主要問題或解釋。 |
+| `learner-diagnosis` | Diagnostic | 判讀概念證據與迷思。 |
+| `knowledge-grounding` | Knowledge | 找出選定教材中可引用的片段。 |
+| `financial-visualization` | Visual | 選擇適用的金融模擬器。 |
+| `adaptive-assessment` | Assessment | 建立題組、計分、整理回饋。 |
+| `financial-decision-review` | Assessment | 評閱兩輪理由、引用原句及比較證據。 |
+| `financial-scenario` | Tutor | 提供理財案例、遷移題與解析。 |
+| `finance-hallucination-check` | Knowledge | 檢查高風險敘述並提供查證方向。 |
+| `budget-cash-flow-coach` | Tutor | 引導拆解收支、結餘、預算與預備金。 |
+| `advice-guardrail` | Tutor | 判斷文字提問應放行或轉向教育性討論。 |
+
+另有三個供開發與驗收使用的輔助 Skills。**Frontend UI Engineering** 協助前端實作，**Accessibility Engineering** 指導無障礙稽核，**unslop** 協助視覺與文案整理。[執行期註冊表](coach/registry.py) · [開發輔助 Skills](content/dev-skills.json)
+
+## 8. 教育理論與參考文獻
+
+| 教育觀點 | 對應功能 |
+| --- | --- |
+| 蘇格拉底式教學 | 先請學員說明理由，再依回答提出一個主要問題。此處為教學策略描述，專項文獻待補。 |
+| 教學鷹架 | 依作答增加線索、圖像或解釋，並以新情境檢查理解。對應 Wood、Bruner 與 Ross。 |
+| 多媒體學習 | 圖表連結數字與公式，提供操作參數與學習問題。對應 Mayer。 |
+| 情境學習 | 用收支、購買力、風險與資訊查證案例練習判斷。案例設計參照 OECD 金融素養情境，情境學習專項文獻待補。 |
+| 自我解釋與反思 | 先寫出選擇的理由，再比較條件改變後的依據。對應 Chi 等人。 |
+| 形成性評量 | 引用作答證據、指出可補充處，讓學員有機會在第二輪應用回饋。對應 Black 與 Wiliam。 |
+| 金融素養 | 把成本、風險、來源與金融選擇連在一起練習。對應 OECD。 |
+
+出版資料、設計對照與適用範圍見[教育理論與參考文獻](docs/theory-and-references.md)。作品目前呈現可檢查的學習活動紀錄，教育成效仍待實證評估。
+
+## 9. 組員分工
+
+| 組員 | 主要工作 |
+| --- |--- |
+| 莊維仁 | 完成 `advice-guardrail`（理財建議護欄）：包含 `skills/advice-guardrail/`、`coach/guardrail.py`、文字作答的攔截與轉向、教室訊息提示卡、Skills Center 開發者顯示與單元測試 |
+| 郭雅芳 | 負責 `financial-scenario`：設計新手理財案例、提問引導、遷移題與個別化回饋；並負責 `budget-cash-flow-coach`：引導辨別收入、支出、結餘與預算優先順序。 |
+| 李科翰 | 建構 FinCoach AI V1.0 第一版基礎系統。個人 Skill 為 `financial-decision-review`（金融決策推理與反思），包含兩輪決策理由、四項推理面向、證據引用、反思問題與前後決策比較。[PR #1](https://github.com/isofuckungtired/115-1-AI/pull/1) · [PR #6](https://github.com/isofuckungtired/115-1-AI/pull/6) |
+| 許安杰 | 完成 `finance-hallucination-check`（理財敘述幻覺查核）：包含 `skills/finance-hallucination-check/`、`coach/hallucination.py`、`/api/hallucination-check` 端點、`registry.run` Schema 驗證與互動實驗室前端查核介面，單元測試通過 |
+
+## 10. 專案結構與使用方式
+
+```text
+115-1-AI/
+├── app.py           Flask 入口與 API
+├── coach/           教學、角色、評量、查核、檢索與儲存
+├── content/         課程、情境教材與開發輔助 Skill 資料
+├── public/          網頁、樣式、互動及圖表
+├── skills/          執行期 Skill 定義及輸出 Schema
+├── .claude/skills/  開發輔助 Skills
+├── docs/            設計、架構、文獻、分工與驗收
+├── scripts/、tests/  建置、檢查與自動化測試
+└── .env.example、requirements.txt、package.json、vercel.json
+```
+
+### 本機啟動
+
+使用 Python 3.13，前端建置與測試使用 Node.js 22.14 以上。以下以 Windows PowerShell 為例。
 
 ```powershell
 python -m venv .venv
@@ -12,189 +153,17 @@ python -m venv .venv
 .\.venv\Scripts\python.exe app.py
 ```
 
-開啟 [本機教室](http://127.0.0.1:5000)。macOS／Linux 將 Python 指令的路徑換成 `.venv/bin/python`。可選用環境變數 PORT 更換連接埠。
+開啟 [本機教室](http://127.0.0.1:5000)。macOS／Linux 的 Python 路徑為 `.venv/bin/python`。Demo 不需金鑰，預設使用 SQLite。使用 Live AI 或 PostgreSQL 時，將 [`.env.example`](.env.example) 複製為 `.env`，填好設定後重啟。金鑰留在伺服器環境。
 
-## Demo、Live AI 與資料庫
-
-| 設定 | 用途 |
+| 環境變數 | 用途 |
 | --- | --- |
-| GEMINI_API_KEY | 空白時為 Demo。Live 使用 Google AI Studio 的伺服器端金鑰。 |
-| GEMINI_MODEL | Live 必填。填入該金鑰目前可用、支援 generateContent、JSON Schema 與圖片輸入的模型 ID。 |
-| DATABASE_URL | 本機選填，Vercel 必填。填入 PostgreSQL 連線字串，例如 Supabase Connect 顯示的 transaction pooler URI。 |
-| FINCOACH_SQLITE | 本機資料庫路徑。預設 instance/fincoach.sqlite3。 |
+| `GEMINI_API_KEY`、`GEMINI_MODEL` | 留空使用 Demo。Live AI 填入金鑰及支援結構化輸出與圖片輸入的 Gemini 模型 ID。 |
+| `DATABASE_URL` | Vercel 必填。本機選填。可使用具 SSL 的 Supabase PostgreSQL transaction pooler。 |
+| `FINCOACH_SQLITE` | 本機 SQLite 路徑，可選填，預設為 `instance/fincoach.sqlite3`。 |
+| `PORT` | 本機連接埠，可選填，預設為 `5000`。 |
 
-需要 Live 時在本機執行 `Copy-Item .env.example .env`，以文字編輯器填寫並重新啟動。金鑰只由 Flask 讀取。Demo 使用固定教案、規則診斷及 SQLite，支援文字教材與 PDF；圖片會顯示需要 Live 的原因。Live 以同一套教室、工具與紀錄呼叫 Gemini，失敗會顯示錯誤。設定金鑰後請送出一個教學回合確認權限。
+### 部署與開發
 
-SQLite 與瀏覽器匿名 Cookie 配對使用。重新整理可繼續學習；清除 Cookie 會建立另一個階段，目前沒有跨裝置帳號復原。雲端使用 SSL 與 fincoach_private schema，連線角色需有建立 schema、資料表及讀寫權限。schema 請保持私有，不加入 Supabase Data API 的 exposed schemas。請勿把 DB 密碼、金鑰或本機資料庫提交到 Git。資料庫若暫時失效，服務回傳明確錯誤。[Supabase 連線說明](https://supabase.com/docs/guides/database/connecting-to-postgres)
+在 Vercel 匯入 GitHub 儲存庫，Root Directory 選專案根目錄，框架選 Flask，沿用 [`vercel.json`](vercel.json)。為 Preview 與 Production 分別設定 PostgreSQL 連線及需要的 Gemini 變數。資料庫角色需能建立及讀寫私有的 `fincoach_private` schema。[Vercel Flask 指引](https://vercel.com/docs/frameworks/backend/flask)
 
-## 建置與驗收
-
-```powershell
-.\.venv\Scripts\python.exe -m pip install -r requirements-dev.txt
-npm.cmd run lint
-npm.cmd test
-npm.cmd run build
-.\.venv\Scripts\ruff.exe check app.py coach tests
-.\.venv\Scripts\mypy.exe --check-untyped-defs app.py coach
-.\.venv\Scripts\python.exe -X utf8 -m unittest discover -s tests -v
-```
-
-瀏覽器測試優先使用本機 Chrome／Edge，亦可設定 BROWSER_BIN 或安裝 Playwright Chromium。Node 的 build 檢查入口資產並產生 dist/；本機由 Flask 直接提供 public/。完整驗收、PostgreSQL 測試與外部服務複驗步驟見 [測試紀錄](docs/testing.md)。
-
-## GitHub 與 Vercel
-
-1. 在功能分支檢視 `git status` 與差異，確認只納入本專案。由小組決定提交及推送時機。可依序執行 `git add .`、`git commit -m "Implement FinCoach classroom V1"`、`git push -u origin codex/fincoach-v1`，並在 GitHub 開草稿 PR 供組員審查。
-2. 在 Vercel 匯入此 GitHub 儲存庫，以專案根目錄為 Root Directory、Flask 為框架，保留框架的 Output Directory 預設值。Flask 入口是 app.py；public/ 由 CDN 提供，vercel.json 指定建置指令與需打包的 Skill、教材及文件。[Vercel Flask 指引](https://vercel.com/docs/frameworks/backend/flask)
-3. 為 Preview 設定獨立的 DATABASE_URL。用 Demo 驗證後，再按需要加入 GEMINI_API_KEY 和 GEMINI_MODEL 並重新部署。正式環境另設變數及資料庫。
-4. 在功能分支 Preview 走完上傳、查詢、作答、測驗與重新整理，再以無痕視窗確認紀錄隔離。經小組審查合併後才發布正式版。驗收記錄應列出實測版本與日期。
-
-## 開發索引
-
-- [實作計畫與原始基線](docs/implementation-plan.md)
-- [動機](docs/motivation.md)、[Design Thinking](docs/design-thinking.md)、[專案結構與下一代方向](docs/project-design.md)
-- [架構、路由與協作流程](docs/architecture.md)、[六篇文獻與設計對照](docs/theory-and-references.md)
-- [Skill 開發與組員分工](docs/skill-contributions.md)、[開發規範](AGENTS.md)
-- [無障礙聲明與檢查方式](docs/accessibility.md)
-
----
-
-## 原始課程提案（保留原文）
-
-
-# AI理財學習教練
-
-> **介紹**：協助理財新手學習投資理財的 AI 助教，透過引導式提問釐清觀念、以案例教學練習判斷，並以幻覺提醒標示 AI 可能出錯之處，培養使用者查證資訊、不盲信 AI 的習慣。
-
-> **目標使用者**:
-- 18-35歲的年輕族群
-- 對個人理財及投資缺乏基本認識，希望從基礎觀念開始學習
-- 想了解股票、ETF、基金等投資工具，以及基本風險概念
-- 缺乏財務決策經驗，希望學習如何分析情境、評估風險
-
----
-
-## 1. 背景與動機
-
-- 青年與初入社會者普遍缺乏理財素養，容易在預算、儲蓄、信用與投資上做出不佳決策。
-- 傳統理財課程偏重知識講授，缺少個人化回饋與情境練習，學習後不易落實到生活。
-- 新手難以分辨 AI 回答是否正確，容易被幻覺誤導。
-- 生成式 AI 可引導提問並即時回饋，適合擔任理財學習教練。
-
-## 2. 專題目標
-
-- 協助理財新手理解基礎金融與投資理財知識。
-- 透過引導式提問，培養自主思考與財務判斷能力。
-- 運用生活化案例，提升金融知識的理解與應用能力。
-- 建立 AI 資訊查證與幻覺提醒機制，提升使用者對 AI 理財資訊的辨識能力。
-- 
-## 3. 核心功能
-- AI 引導式學習： 透過循序漸進的提問，引導使用者理解金融概念，而非直接提供答案。
-- 投資案例教學： 提供股票、ETF、基金、定期定額等情境案例，讓使用者練習分析與判斷。
-- AI 理財知識問答： 使用者可自由詢問投資理財問題，AI 依照使用者程度提供解釋。
-- AI 幻覺與風險提醒： 對不確定、缺乏來源或可能過時的資訊進行標示，提醒使用者查證，並區分一般知識與投資建議。
-- 學習紀錄與能力回饋： 記錄學習歷程、案例作答及常見觀念錯誤，提供個人化學習建議。
-
-## 4. 系統流程
-```mermaid
-flowchart TD
-    %% 樣式定義
-    classDef startEnd fill:#f5ebe0,stroke:#8d6e63,stroke-width:2px,color:#3e2723,font-weight:bold
-    classDef decision fill:#fff3cd,stroke:#d4a373,stroke-width:2px,color:#5c4033,font-weight:bold
-    classDef aiNode fill:#e8f4f8,stroke:#457b9d,stroke-width:1.5px,color:#1d3557
-    classDef userNode fill:#e9f5db,stroke:#718355,stroke-width:1.5px,color:#2b3a1e
-    classDef safetyNode fill:#fde2e4,stroke:#e56b6f,stroke-width:1.5px,color:#6d1a26,font-weight:bold
-
-    A(["① 進入 AI 理財學習教練"]):::startEnd --> B{"② 選擇學習路徑"}:::decision
-
-    %% 路徑一：自由提問
-    B -->|自由提問| C["③-A AI 理財即時問答"]:::aiNode
-    C --> F["④ AI 知識解釋與概念回饋"]:::aiNode
-
-    %% 路徑二：主題學習（加入子區塊凸顯鷹架流程）
-    subgraph Guided ["主題式決策鷹架路徑"]
-        direction TB
-        D["③-B AI 引導式提問<br/>釐清目標與風險承受度"]:::aiNode --> E["投資情境與案例解析"]:::aiNode
-        E --> G["使用者模擬分析與決策"]:::userNode
-    end
-
-    B -->|主題學習| D
-    G --> F
-
-    %% 收斂與安全把關
-    F --> H["⑤ 資訊查證與 AI 幻覺提醒<br/>（強調非投資建議）"]:::safetyNode
-    H --> I["⑥ 生成學習紀錄與成效回饋"]:::aiNode
-    I --> J{"⑦ 是否繼續學習？"}:::decision
-
-    J -->|是，切換或延伸主題| B
-    J -->|否，結束練習| K(["⑧ 完成本次理財學習"]):::startEnd
-```
-## 5. 系統模組
-
-- 使用者互動模組：提供對話介面、學習主題選擇及案例操作。
-- AI 對話教練模組：運用大型語言模型進行自然語言理解、提問及個人化教學。
-- 案例學習模組：管理投資情境、案例題目與學習回饋。
-- 資訊查證模組：結合可信資料來源、知識檢索及不確定性提示，降低錯誤資訊造成的誤導。
-- 學習管理模組：儲存學習紀錄、作答結果及學習進度。
-
-## 6. 技術架構
-
-```mermaid
-flowchart TD
-    A["前端<br/>Web UI／LINE Bot"]
-    B["後端<br/>Python、Flask"]
-    C["AI<br/>LLM API、Prompt Engineering"]
-    D["知識檢索<br/>RAG（檢索增強生成）"]
-    E["資料庫<br/>MySQL／SQLite"]
-    F["資訊來源<br/>政府金融教育資源及可信金融機構公開資料"]
-
-    A --> B
-    B --> C
-    C <--> D
-    D <--> F
-    B <--> E
-```
-
-| 架構層 | 使用技術 | 說明 |
-| --- | --- | --- |
-| 前端 | HTML、CSS、JavaScript（原生） | 建立理財學習介面，支援電腦與平板操作 |
-| 後端 | Vercel Functions | 處理前端請求、串接 AI API，保護 API 金鑰 |
-| AI | Google Gemini API | 提供 AI 理財問答、引導式提問、案例教學與學習回饋 |
-| 知識檢索 | RAG（檢索增強生成） | 從可信賴的金融教育資料中檢索資訊，輔助 AI 回答並提供參考來源 |
-| 資料庫 | Supabase / SQLite | 儲存使用者學習紀錄、案例作答與學習進度 |
-| 部署 | Vercel（連結 GitHub 儲存庫） | 推送程式碼後自動部署，更新網站 |
-
-## 7. 預期成效
-
-- 提升使用者對個人收支及消費習慣的掌握程度。
-- 協助使用者建立預算管理與儲蓄規劃能力。
-- 透過 AI 互動引導，提升理財知識與財務決策能力。
-- 建立結合 AI 技術與個人化學習的理財輔助系統。
-
-## 8. 組員分工
-
-| 組員 | 主要工作 |
-| --- |--- |
-| 莊維仁 | 完成 `advice-guardrail`（理財建議護欄）：包含 `skills/advice-guardrail/`、`coach/guardrail.py`、文字作答的攔截與轉向、教室訊息提示卡、Skills Center 開發者顯示與單元測試 |
-| 郭雅芳 | 負責 `financial-scenario`：設計新手理財案例、提問引導、遷移題與個別化回饋；並負責 `budget-cash-flow-coach`：引導辨別收入、支出、結餘與預算優先順序。 |
-| 李科翰 |  | 
-| 許安杰 | 完成 `finance-hallucination-check`（理財敘述幻覺查核）：包含 `skills/finance-hallucination-check/`、`coach/hallucination.py`、`/api/hallucination-check` 端點、`registry.run` Schema 驗證與互動實驗室前端查核介面，單元測試通過 |
-## 資料夾結構
-
-```
-115-1-AI-main/
-├── app.py                  # Flask 應用程式入口
-├── coach/                  # 教學、評量、教材、模型與資料儲存邏輯
-├── content/                # 課程、技能及情境教材資料
-├── docs/                   # 架構、設計、測試與開發文件
-├── public/                 # 前端頁面、樣式與 JavaScript
-├── scripts/                # 前端建置、檢查及無障礙稽核
-├── skills/                 # 教學與金融相關 Skills 及輸出 Schema
-├── tests/                  # JavaScript 與 Python 測試
-├── instance/               # 本機執行時資料（預設 SQLite；不提交）
-├── .env.example            # 環境變數範例
-├── package.json            # Node.js 指令與專案設定
-├── requirements.txt        # Python 執行環境依賴
-├── requirements-dev.txt    # Python 開發與測試依賴
-├── vercel.json             # Vercel 部署設定
-└── README.md
-```
+開發驗收可安裝 `requirements-dev.txt`，執行 `npm run lint`、`npm test`、`npm run build`、`ruff check app.py coach tests`、`mypy --check-untyped-defs app.py coach`、`python -m unittest discover -s tests -v`。瀏覽器優先使用本機 Chrome／Edge，可設定 `BROWSER_BIN` 或安裝 Playwright Chromium。[專案設計](docs/project-design.md) · [分工與 Skill 開發](docs/skill-contributions.md) · [測試紀錄](docs/testing.md) · [無障礙](docs/accessibility.md) · [協作規範](AGENTS.md)

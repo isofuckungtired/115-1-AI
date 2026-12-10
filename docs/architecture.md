@@ -2,7 +2,7 @@
 
 ```mermaid
 flowchart TD
-  UI["瀏覽器：七頁、語音、受控模擬器"] --> API["Flask 同源 API / HttpOnly 匿名 Cookie"]
+  UI["Web App：文字、語音、教材與模擬器"] --> API["Flask 同源 API / HttpOnly 匿名 Cookie"]
   API --> O["Orchestrator：條件路由與交易邊界"]
   O --> R["角色 / Skill Registry / 輸出 Schema"]
   R --> T["教學、診斷、查證、視覺與評量"]
@@ -17,7 +17,14 @@ flowchart TD
 ```mermaid
 flowchart TD
   A["文字、按鈕、教材或測驗操作"] --> O["Orchestrator"]
-  O --> D{"作答還是查詢？"}
+  O --> G["文字提問經 Tutor 理財建議護欄"]
+  G -->|"轉向"| SAVE
+  G -->|"放行"| D{"依操作選擇教學工作"}
+  O -->|"教室按鈕操作"| D
+  O -->|"兩輪情境作答"| DR["Assessment：理由評閱與兩輪比較"]
+  O -->|"實驗室查核"| FH["Knowledge：金融敘述查核"]
+  DR --> SAVE
+  FH --> SAVE
   D -->|作答| DG["Diagnostic：觀察證據並調整鷹架"]
   D -->|選取教材| K["Knowledge：取最多三個片段"]
   D -->|案例或遷移| S["Tutor：選取新情境"]
@@ -32,6 +39,17 @@ flowchart TD
   E --> SAVE
 ```
 
+## Agent 與 Skill 的路由
+
+教學協調員依操作與 Session 狀態啟動對應角色。Tutor 引導、提供情境與預算教學，Diagnostic 判讀概念證據，Knowledge 檢索教材或查核敘述，Visual 選擇模擬器，Assessment 負責測驗與決策評閱。各執行期 Skill 的歸屬以 [`coach/registry.py`](../coach/registry.py) 為準，開發輔助 Skills 由 [`content/dev-skills.json`](../content/dev-skills.json) 提供展示。
+
+### 兩輪金融情境決策
+
+1. 學習中心從 `content/financial-scenario-materials.json` 顯示案例。學員提交選項、理由與選填的信心程度。
+2. Flask 驗證課程、案例及回合。Assessment 執行 `financial-decision-review`，逐項回傳資料使用、風險辨識、目標與限制、決策合理性，以及引文與反思問題。
+3. 學員依更新後的條件再選一次、寫下新理由。伺服器比較兩輪的標記與引文。信心自評獨立保存。Live AI 的引文須出現在當輪作答原文。
+4. `scenarioChallenges[scenarioId].reviewId` 連到該 Session 的 `decisionReviews`。重設挑戰會清除目前回合進度，歷程仍可查閱先前作答。舊挑戰可續答，第一輪缺少理由時會說明無法比較。
+
 ## 資料、授權與一致性
 
 瀏覽器只持有 32 隨機位元組產生的匿名憑證。伺服器以 SHA-256 查自己的 Session。GET /api/state 取得狀態；寫入經同源限制與 X-Request-Id 去重。不同 Session 可以同時呼叫模型，資料版本不符回傳 409。模型失敗時只保存本輪執行摘要。SQLite 與 PostgreSQL 共用結構，fc_sessions 以 id、rev、data 保存一個學員的資料集合；fc_limits 保存每小時的模型額度。Vercel 缺少 PostgreSQL 設定時會報錯。
@@ -45,6 +63,8 @@ flowchart TD
 | POST /api/material、GET /api/material/{id} | 上傳及讀取自己的教材片段 |
 | POST /api/material/topic、/api/material/delete | 建立閱讀主題或刪除 |
 | POST /api/quiz/start、/api/quiz/submit | 建立題組、伺服器批改、保存結果 |
+| POST /api/scenario/answer | 提交兩輪情境決策，或重置當前挑戰 |
+| POST /api/hallucination-check | 查核貼上的金融敘述及保存結果 |
 | POST /api/feedback、/api/activity | 回饋、前景活動與時間 |
 
 Live 使用 Gemini generateContent REST。每次請求最多呼叫模型一次，連線／讀取逾時分別為 4／22 秒，輸出上限 1,600 tokens。每 Session 每小時上限 40 次，全站 180 次。模型回覆先驗 JSON Schema，再套字數、教學及引用檢查。工具由程式執行，介面跳脫模型與教材文字。Skill loader 從版本控制中的白名單目錄載入角色指令與輸出 Schema；文字作答先經 advice-guardrail 判斷是否轉向，各角色再依任務使用固定函式或受約束的模型。傳給模型的教材和過往對話位於資料區。

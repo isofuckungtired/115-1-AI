@@ -1,6 +1,7 @@
 ---
 name: financial-scenario
 description: 以日常理財事件建立決策案例、遷移題與逐步解析。
+metadata: {"developer": "郭雅芳"}
 ---
 
 ## 啟用條件

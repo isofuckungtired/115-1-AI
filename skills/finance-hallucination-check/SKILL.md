@@ -1,6 +1,7 @@
 ---
 name: finance-hallucination-check
 description: 辨識理財與投資回答中的高風險幻覺破綻、無根據數字或絕對化承諾，並提供可核對的查證方向與非投資建議提醒。
+metadata: {"developer": "許安杰"}
 ---
 
 ## 啟用條件
