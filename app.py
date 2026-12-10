@@ -109,6 +109,7 @@ def session_id():
 
 
 def view(state):
+    assessment.prune_quizzes(state)
     catalog = materials.courses(state)
     return {
         **{

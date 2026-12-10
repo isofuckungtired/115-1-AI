@@ -11,7 +11,7 @@ from PIL import Image
 from reportlab.pdfgen import canvas
 
 from app import app
-from coach import store
+from coach import assessment, store
 from coach.common import COURSES, Problem
 from coach.registry import OWNERS, load_skills
 
@@ -93,6 +93,18 @@ class Classroom(unittest.TestCase):
             self.assertTrue(c["transfer"])
             self.assertTrue(c["transferExplanation"])
             self.assertNotIn("quiz", c)
+        budget_prompts = [item[0] for item in COURSES["budget"]["quiz"]]
+        self.assertEqual(len(budget_prompts), 2)
+        self.assertNotIn("當月可安排的結餘是多少？", budget_prompts)
+        stale_state = {
+            "quizzes": {
+                "budget": {
+                    "questions": [{"prompt": "當月可安排的結餘是多少？"}],
+                }
+            }
+        }
+        assessment.prune_quizzes(stale_state)
+        self.assertNotIn("budget", stale_state["quizzes"])
         for material in self.initial["scenarioMaterials"]:
             self.assertTrue(material["facts"])
             self.assertTrue(material["calculations"])

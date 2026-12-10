@@ -6,6 +6,18 @@ from .common import COURSES, Problem, now, topic
 from .registry import SKILLS
 
 
+def prune_quizzes(state):
+    for course_id, quiz in list(state.get("quizzes", {}).items()):
+        course = COURSES.get(course_id)
+        if not course:
+            state["quizzes"].pop(course_id, None)
+            continue
+        prompts = [question["prompt"] for question in quiz.get("questions", [])]
+        source_prompts = [item[0] for item in course["quiz"]]
+        if prompts != source_prompts:
+            state["quizzes"].pop(course_id, None)
+
+
 def make_quiz(state, course):
     questions = []
     keys = []
