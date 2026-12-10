@@ -204,6 +204,16 @@ class Classroom(unittest.TestCase):
             "hallucination-check",
             {"text": "年化配息率 8% 且穩賺不賠"},
         ).get_json()
+        state = self.post(
+            "scenario/answer",
+            {
+                "course": "compound",
+                "scenarioId": "changing-interest",
+                "stage": "decision",
+                "choice": "new-balance-new-rate",
+                "reason": "我會先核對計息期間。",
+            },
+        ).get_json()
         self.assertEqual({r["skillId"] for r in state["skillRuns"]}, set(OWNERS))
         for run in state["skillRuns"]:
             self.assertEqual(OWNERS[run["skillId"]], run["agentId"])
@@ -267,7 +277,7 @@ class Classroom(unittest.TestCase):
             for item in self.initial["scenarioMaterials"]
             if item["courseId"] == "compound"
         )
-        base = {"course": "compound", "scenarioId": practice["id"]}
+        base = {"course": "compound", "scenarioId": practice["id"], "reason": "我先比較本輪利率與本金。"}
         self.assertEqual(
             self.post(
                 "scenario/answer",
@@ -326,6 +336,7 @@ class Classroom(unittest.TestCase):
                 {
                     "course": course_id,
                     "scenarioId": scenario_id,
+                    "reason": "我先核對題目提供的數字。",
                     "stage": "decision",
                     "choice": choice,
                 },
@@ -341,6 +352,7 @@ class Classroom(unittest.TestCase):
             {
                 "course": "etf",
                 "scenarioId": "etf-fee-comparison",
+                "reason": "我要依新的本金估費用。",
                 "stage": "retry",
                 "choice": "retry-calculate-amount",
             },

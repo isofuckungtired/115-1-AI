@@ -200,6 +200,28 @@ export function room(s, c, ui) {
  )}</select></label><label><input id="askMaterial" type="checkbox" ${selected ? "checked" : ""}> 送出時查詢選取教材</label>${upload()}</section></div>
  <details class="panel" ${opened || t.tool ? "open" : ""}><summary>教學輔助與學習狀態</summary><p>Level ${t.level || 0} · ${e(s.levels[t.level || 0])}</p><p>${e(t.goal || c.goal)}</p><p>遷移驗證：${t.passedTransfer ? "已留下作答證據" : "尚待作答"}</p>${t.tool ? widget(t.tool) : '<p class="muted">選擇「請使用圖表說明」可在這裡操作模擬器。</p>'}</details></div>`;
 }
+const decisionDimensions = {data:"資料使用", risk:"風險辨識", limits:"目標與限制", tradeoff:"決策合理性"};
+const decisionMarks = {"0":"0 · 未呈現","1":"1 · 部分呈現","2":"2 · 明確呈現",pending:"尚待確認",na:"不適用"};
+
+function decisionFeedback(round, title, heading = "h4") {
+  if (!round) return "";
+  const {review} = round;
+  const rows = Object.entries(decisionDimensions).map(([id, label]) => {
+    const {mark, quote, basis, gap} = review.dimensions[id];
+    return `<div><dt>${label} · ${e(decisionMarks[mark])}</dt><dd>${quote ? "<q>"+e(quote)+"</q><br>" : ""}${e(basis)}<br><small>可補充之處：${e(gap)}</small></dd></div>`;
+  }).join("");
+  return `<section class="panel decision-feedback" tabindex="-1" aria-label="${e(title)}"><${heading}>${e(title)}</${heading}>
+    <p>${e(round.choice)}</p><p>你的理由：${e(round.reason)}</p>
+    <small>信心自評：${round.confidence ?? "未填"} · ${round.mode === "Demo" ? "Demo 規則比對，未涵蓋的說法需要再確認" : "Live AI 引文評閱"}</small>
+    <dl>${rows}</dl><p><strong>反思問題</strong>　${e(review.question)}</p>
+    ${review.comparison ? "<p><strong>兩輪理由比較</strong>　"+e(review.comparison)+"</p>" : ""}</section>`;
+}
+
+function decisionHistory(attempts) {
+  return attempts.slice().reverse().map(a => `<details class="panel"><summary>${e(a.title)} · ${a.retry ? "第二輪已提交" : "第一輪已提交"} · ${e(new Date((a.retry || a.decision).at).toLocaleString("zh-TW"))}</summary>
+    ${decisionFeedback(a.decision, "第一輪推理證據", "h3")}${decisionFeedback(a.retry, "第二輪推理證據", "h3")}</details>`).join("") || "完成情境練習並提交理由後，即可回看推理證據。";
+}
+
 function scenarioChallenge(s, c, t) {
   const materials = s.scenarioMaterials.filter(
     (item) => item.courseId === c.id && item.practice,
@@ -212,6 +234,7 @@ function scenarioChallenge(s, c, t) {
   const practiceCard = (material) => {
     const practice = material.practice,
       attempt = t.scenarioChallenges?.[material.id],
+      reviews = s.decisionReviews?.find(a => a.id === attempt?.reviewId),
       firstChoice = practice.choices.find(
         (choice) => choice.id === attempt?.firstChoice,
       ),
@@ -224,12 +247,12 @@ function scenarioChallenge(s, c, t) {
           (choice, index) =>
             `<label class="scenario-choice"><input type="radio" name="choice" value="${e(choice.id)}" ${index === 0 ? "required" : ""}><span>${e(choice.label)}</span></label>`,
         )
-        .join("")}</fieldset><button class="primary">確認我的選擇</button></form>`;
+        .join("")}</fieldset><label>${stage === "retry" ? "維持或改變決策的理由" : "決策理由"}（必填）<textarea name="reason" rows="3" required maxlength="1200"></textarea></label><label>信心程度（選填）<select name="confidence"><option value="">不填寫</option>${[1,2,3,4,5].map(n => `<option value="${n}">${n}${n === 1 ? " · 很低" : n === 5 ? " · 很高" : ""}</option>`).join("")}</select></label><button class="primary">確認我的選擇</button></form>`;
     const body =
       attempt?.phase === "retry"
-        ? `${result("你的初次選擇", firstChoice)}<div class="scenario-retry-condition"><strong>條件改變</strong><p>${e(practice.retryScenario)}</p></div>${form("retry", practice.retryQuestion, practice.retryChoices)}`
+        ? `${result("你的初次選擇", firstChoice)}${decisionFeedback(reviews?.decision, "第一輪推理證據")}<div class="scenario-retry-condition"><strong>條件改變</strong><p>${e(practice.retryScenario)}</p></div>${form("retry", practice.retryQuestion, practice.retryChoices)}`
         : attempt?.phase === "complete"
-          ? `${result("你的初次選擇", firstChoice)}${result("條件改變後的選擇", retryChoice)}<p class="muted">完成兩輪判斷。情境結果是比較依據；真實決策仍需核對自己的條件與資料。</p><div class="row">${btn("scrollTo", "接著完成單元測驗 ↓", 'data-target="unit-quiz"')}${btn("scenarioReset", "重新挑戰情境", `data-scenario-id="${e(material.id)}"`)}</div>`
+          ? `${result("你的初次選擇", firstChoice)}${decisionFeedback(reviews?.decision, "第一輪推理證據")}<div class="scenario-retry-condition"><strong>條件改變</strong><p>${e(practice.retryScenario)}</p></div>${result("條件改變後的選擇", retryChoice)}${decisionFeedback(reviews?.retry, "第二輪推理證據")}<p class="muted">完成兩輪判斷。情境結果是比較依據；真實決策仍需核對自己的條件與資料。</p><div class="row">${btn("scrollTo", "接著完成單元測驗 ↓", 'data-target="unit-quiz"')}${btn("scenarioReset", "重新挑戰情境", `data-scenario-id="${e(material.id)}"`)}</div>`
           : form("decision", practice.question, practice.choices);
     const titleId = "scenario-practice-" + material.id + "-title";
     return `<section class="scenario-practice" aria-labelledby="${e(titleId)}"><h3 id="${e(titleId)}">情境決策練習</h3><div class="scenario-callout"><strong>${e(material.title)}</strong><p>${e(material.scenario)}</p></div><dl class="scenario-facts">${material.facts.map((fact) => `<div><dt>${e(fact.label)}</dt><dd>${e(fact.value)}</dd></div>`).join("")}</dl><p>先選一個做法，看看可能的影響；再依改變後的條件重新判斷。</p>${body}</section>`;
@@ -479,7 +502,7 @@ export function history(s) {
       .reverse()
       .map((r) => "<h3>" + e(r.title) + "</h3>" + review(r))
       .join("") || "尚無測驗結果。",
-  )}${section("過往對話", s.messages.length ? "<details><summary>檢視 " + s.messages.length + " 則訊息</summary>" + s.messages.map((m) => "<p>" + e(m.role === "user" ? "你" : "教師") + " · " + e(m.text) + "</p>").join("") + "</details>" : "尚無對話。")}${section(
+  )}${section("決策反思紀錄", decisionHistory(s.decisionReviews || []))}${section("過往對話", s.messages.length ? "<details><summary>檢視 " + s.messages.length + " 則訊息</summary>" + s.messages.map((m) => "<p>" + e(m.role === "user" ? "你" : "教師") + " · " + e(m.text) + "</p>").join("") + "</details>" : "尚無對話。")}${section(
     "活動紀錄",
     s.events
       .slice()
@@ -509,6 +532,17 @@ function logs(rows) {
         .join("")
     : "尚無執行紀錄。";
 }
+function decisionSkillCard(state, skill) {
+  const author = skill.developer ? ` · 開發者：${e(skill.developer)}` : "";
+  const runs = state.skillRuns.filter((run) => run.skillId === skill.id);
+  return card(skill.displayName || skill.id,
+    `<p>${e(skill.description)}</p>
+     <small>執行角色：${e(state.roles[skill.agentId][0])}${author}</small>
+     <details><summary>角色與工作流程</summary><p class="preview">${e(skill.instructions)}</p></details>
+     <details><summary>此技能的執行紀錄（${runs.length}）</summary>${logs(runs)}</details>`
+  );
+}
+
 function architectureMap() {
   const stages = [
     ["瀏覽器", "七頁教室、圖表與語音操作"],
@@ -529,5 +563,5 @@ function architectureMap() {
   );
 }
 export function about(s) {
-  return `<h1>系統介紹</h1>${section("從學員的問題開始", '<p>初學者需要理解計息、風險與證據。設計由觀察需求、界定問題、提出解法、製作原型，循環到任務測試。組員可用「先答、再提示、換題驗證」觀察學員獨立解題的情形。問卷數據與成果截圖待補。</p><a href="/references/design-thinking.md">閱讀 Design Thinking 設計紀錄</a>')}${section("系統架構與多智能體流程", architectureMap() + '<div class="card"><p>教材檔案 → 解析文字或圖片 → 標記位置與切分 → 關鍵字索引 → 引用命中片段 → 教學對話</p><p>Demo 使用規則，Live AI 經過伺服器端 Gemini Adapter 產生 JSON，通過 Schema 驗證才回傳。</p><a href="/references/architecture.md">檢視 Mermaid 架構與流程原始圖</a></div><div class="grid section">' + roleCards(s) + "</div>")}${section("教育理論與資料來源", '<p>鷹架對應 Wood 等人的教學協助，多媒體學習對應圖文並列，PISA 對應金融情境判讀。Bastani 等人的研究提醒須觀察獨立作答；Lewis 等人的研究支持用檢索資料輔助生成。金融聊天機器人先導研究提供觀察設計的參照。</p><a href="/references/theory-and-references.md">六篇文獻、教材來源與設計對照</a>')}${section("Skills Center", '<div class="grid">' + s.skills.map((sk) => card(sk.id, "<p>" + e(sk.description) + "</p><small>執行角色：" + e(s.roles[sk.agentId][0]) + ' · 組員貢獻待補</small><details><summary>角色與工作流程</summary><p class="preview">' + e(sk.instructions) + "</p></details>")).join("") + "</div>")}${section("開發與維運 Skills", '<p>以下 skill 供開發與驗收使用，不會進入教學路由，也不會出現在 Agent 或 Skill 執行紀錄。</p><div class="grid">' + devSkillCards(s) + "</div>")}${section("無障礙與包容性", '<p>網站以 WCAG 2.2 AA 為目標，持續檢查鍵盤操作、對比、縮放與螢幕閱讀器流程；目前仍有人工與輔助技術驗證的限制。</p><a href="/references/accessibility.md">閱讀無障礙聲明與檢查方式</a>')}${section("Agent Run Log", logs(s.runs))}${section("Skill 執行紀錄", logs(s.skillRuns))}${section("組員與貢獻", '<p>莊維仁、郭雅芳、李科翰、許安杰。許安杰：已完成 finance-hallucination-check（理財敘述幻覺查核：含 coach/hallucination.py、/api/hallucination-check、output.schema.json 驗證與互動實驗室介面）；莊維仁、郭雅芳、李科翰：個別 Skill 貢獻待組員確認。</p><a href="/references/skill-contributions.md">貢獻登錄與修改指引</a>')}${section("系統限制與下一步", '<p>中文關鍵字檢索可能漏掉同義詞，規則式診斷也可能誤判。尚無即時股價、掃描 PDF OCR 或經實證的學習成效。下一版可加入教材審核、語意檢索和延宕測驗。</p><a href="/references/testing.md">驗收紀錄</a>')}`;
+  return `<h1>系統介紹</h1>${section("從學員的問題開始", '<p>初學者需要理解計息、風險與證據。設計由觀察需求、界定問題、提出解法、製作原型，循環到任務測試。組員可用「先答、再提示、換題驗證」觀察學員獨立解題的情形。問卷數據與成果截圖待補。</p><a href="/references/design-thinking.md">閱讀 Design Thinking 設計紀錄</a>')}${section("系統架構與多智能體流程", architectureMap() + '<div class="card"><p>教材檔案 → 解析文字或圖片 → 標記位置與切分 → 關鍵字索引 → 引用命中片段 → 教學對話</p><p>Demo 使用規則，Live AI 經過伺服器端 Gemini Adapter 產生 JSON，通過 Schema 驗證才回傳。</p><a href="/references/architecture.md">檢視 Mermaid 架構與流程原始圖</a></div><div class="grid section">' + roleCards(s) + "</div>")}${section("教育理論與資料來源", '<p>鷹架對應 Wood 等人的教學協助，多媒體學習對應圖文並列，PISA 對應金融情境判讀。Bastani 等人的研究提醒須觀察獨立作答；Lewis 等人的研究支持用檢索資料輔助生成。金融聊天機器人先導研究提供觀察設計的參照。</p><a href="/references/theory-and-references.md">六篇文獻、教材來源與設計對照</a>')}${section("Skills Center", '<div class="grid">' + s.skills.map((sk) => sk.id === "financial-decision-review" ? decisionSkillCard(s, sk) : card(sk.id, "<p>" + e(sk.description) + "</p><small>執行角色：" + e(s.roles[sk.agentId][0]) + ' · 組員貢獻待補</small><details><summary>角色與工作流程</summary><p class="preview">' + e(sk.instructions) + "</p></details>")).join("") + "</div>")}${section("開發與維運 Skills", '<p>以下 skill 供開發與驗收使用，不會進入教學路由，也不會出現在 Agent 或 Skill 執行紀錄。</p><div class="grid">' + devSkillCards(s) + "</div>")}${section("無障礙與包容性", '<p>網站以 WCAG 2.2 AA 為目標，持續檢查鍵盤操作、對比、縮放與螢幕閱讀器流程；目前仍有人工與輔助技術驗證的限制。</p><a href="/references/accessibility.md">閱讀無障礙聲明與檢查方式</a>')}${section("Agent Run Log", logs(s.runs))}${section("Skill 執行紀錄", logs(s.skillRuns))}${section("組員與貢獻", '<p>莊維仁、郭雅芳、李科翰、許安杰。許安杰：已完成 finance-hallucination-check（理財敘述幻覺查核：含 coach/hallucination.py、/api/hallucination-check、output.schema.json 驗證與互動實驗室介面）；莊維仁、郭雅芳、李科翰：個別 Skill 貢獻待組員確認。</p><a href="/references/skill-contributions.md">貢獻登錄與修改指引</a>')}${section("系統限制與下一步", '<p>中文關鍵字檢索可能漏掉同義詞，規則式診斷也可能誤判。尚無即時股價、掃描 PDF OCR 或經實證的學習成效。下一版可加入教材審核、語意檢索和延宕測驗。</p><a href="/references/testing.md">驗收紀錄</a>')}`;
 }
