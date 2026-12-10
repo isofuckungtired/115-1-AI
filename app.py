@@ -24,6 +24,9 @@ cast(DefaultJSONProvider, app.json).ensure_ascii = False
 app.config["MAX_CONTENT_LENGTH"] = materials.MAX_BYTES + 16384
 COOKIE = "fincoach_session"
 DEV_SKILLS = json.loads((ROOT / "content/dev-skills.json").read_text("utf8"))
+LIBRARY_MATERIALS = json.loads(
+    (ROOT / "content/library-materials.json").read_text("utf8")
+)
 
 
 @app.after_request
@@ -132,6 +135,7 @@ def view(state):
             for d in state["documents"].values()
         ],
         "scenarioMaterials": SCENARIO_LIST,
+        "libraryMaterials": LIBRARY_MATERIALS,
         "courses": [
             {
                 k: c[k]

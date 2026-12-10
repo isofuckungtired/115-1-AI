@@ -1,4 +1,4 @@
-import { chart, widget, esc as e } from "./widgets.mjs";
+import { chart, widget, esc as e, num } from "./widgets.mjs";
 import { simulate, tools } from "./finance.mjs";
 export const names = {
   home: "首頁",
@@ -239,21 +239,142 @@ function scenarioChallenge(s, c, t) {
 function upload() {
   return '<label>新增教材（最多 3 MiB）<input id="upload" type="file" accept=".pdf,.csv,.txt,.png,.jpg,.jpeg"></label><small>PDF 需有文字層。圖片理解需要 Live AI。</small>';
 }
-function scenarioMaterial(s) {
-  return card(
-    "生活理財情境教材",
-    '<p>六個單元都有情境決策練習，部分單元提供多題；情境背景與作答放在單元頁，這裡保留延伸計算與解析。所有數字皆為教學模擬，不構成個人財務建議。</p><div class="scenario-list">' +
-      s.scenarioMaterials
+const libraryActivityTypes = {
+  case_diagram: "案例圖解",
+  scenario_choice: "情境判斷",
+  data_chart: "資料圖表",
+  error_finding: "找錯練習",
+  true_false: "是非判斷",
+  data_table: "資料表格",
+  checklist_calc: "檢查清單與計算",
+  checklist_case: "查核案例",
+  classification: "分類練習",
+};
+function libraryTable(table) {
+  return `<div class="material-table-wrap"><table class="material-table"><thead><tr>${table.headers.map((cell) => `<th scope="col">${e(cell)}</th>`).join("")}</tr></thead><tbody>${table.rows.map((row) => `<tr>${row.map((cell) => `<td>${e(cell)}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
+}
+function libraryChart(data, title) {
+  const series = data.series;
+  if (
+    !Array.isArray(series) ||
+    !series.length ||
+    series.some(
+      (item) =>
+        !Array.isArray(item.values) ||
+        item.values.some((value) => !Number.isFinite(value)),
+    )
+  )
+    throw Error(`「${title}」的圖表資料格式不正確。`);
+
+  const labels = Array.isArray(data.x_axis)
+    ? data.x_axis
+    : series[0].values.map((_, index) => `第 ${index + 1} ${data.x_axis}`);
+  if (series.some((item) => item.values.length !== labels.length))
+    throw Error(`「${title}」的圖表標籤與數據筆數不一致。`);
+
+  const description = series
+    .map((item) => `${item.name}：${item.values.map(num).join("、")}`)
+    .join("；");
+  if (data.style === "bar") {
+    const max = Math.max(1, ...series.flatMap((item) => item.values));
+    const height = 28 + labels.length * 42;
+    const bars = labels
+      .map((label, index) => {
+        const y = 20 + index * 42;
+        return `<text x="4" y="${y + 15}">${e(label)}</text><rect class="material-bar-track" x="118" y="${y}" width="292" height="22" rx="4"/><rect class="material-bar-fill" x="118" y="${y}" width="${((series[0].values[index] / max) * 292).toFixed(2)}" height="22" rx="4"/><text x="418" y="${y + 15}">${num(series[0].values[index])}%</text>`;
+      })
+      .join("");
+    return `<figure class="library-chart"><figcaption>${e(title)}</figcaption><svg class="material-chart material-bar-chart" viewBox="0 0 480 ${height}" role="img" aria-label="${e(title + "；" + description)}">${bars}</svg><p class="material-chart-axis">${e(series[0].name)}</p></figure>`;
+  }
+  if (data.style !== "line")
+    throw Error(`「${title}」使用不支援的圖表類型。`);
+
+  const values = series.flatMap((item) => item.values);
+  const min = Math.min(0, ...values);
+  const max = Math.max(1, ...values);
+  const range = max - min || 1;
+  const x = (index) => 70 + (index * 370) / Math.max(1, labels.length - 1);
+  const y = (value) => 182 - ((value - min) / range) * 140;
+  const colors = ["#527466", "#a75e32", "#61736a", "#a6432a"];
+  const grid = [0, 0.5, 1]
+    .map((fraction) => {
+      const value = min + range * (1 - fraction);
+      const yPosition = 32 + fraction * 140;
+      return `<line class="material-chart-grid" x1="68" x2="450" y1="${yPosition}" y2="${yPosition}"/><text x="62" y="${yPosition + 4}" text-anchor="end">${num(value)}</text>`;
+    })
+    .join("");
+  const lines = series
+    .map((item, seriesIndex) => {
+      const points = item.values
+        .map((value, index) => `${x(index).toFixed(1)},${y(value).toFixed(1)}`)
+        .join(" ");
+      return `<polyline points="${points}" fill="none" stroke="${colors[seriesIndex % colors.length]}" stroke-width="3"/>`;
+    })
+    .join("");
+  const startLabel = e(labels[0]),
+    endLabel = e(labels.at(-1));
+  const axisLabel = typeof data.x_axis === "string" ? e(data.x_axis) : "";
+  const legend = series
+    .map(
+      (item, index) =>
+        `<span class="material-series-${index % colors.length}"><i></i>${e(item.name)}</span>`,
+    )
+    .join("");
+  return `<figure class="library-chart"><figcaption>${e(title)}</figcaption><svg class="material-chart material-line-chart" viewBox="0 0 480 220" role="img" aria-label="${e(title + "；" + description)}">${grid}<line class="material-chart-axis-line" x1="68" x2="68" y1="32" y2="182"/>${lines}<text x="70" y="204">${startLabel}</text><text x="440" y="204" text-anchor="end">${endLabel}</text><text x="255" y="218" text-anchor="middle">${axisLabel}</text></svg><div class="material-chart-legend">${legend}</div></figure>`;
+}
+function libraryActivity(material) {
+  const type = libraryActivityTypes[material.type] || "教材活動";
+  const questions = (material.questions || [])
+    .map(
+      (item) =>
+        `<li><p>${e(item.q)}</p><details><summary>參考答案</summary><p>${e(item.a)}</p></details></li>`,
+    )
+    .join("");
+  const items = (material.items || [])
+    .map(
+      (item) =>
+        `<li><p>${e(item.text)}</p><details><summary>參考分類</summary><p>${e(item.answer)}</p></details></li>`,
+    )
+    .join("");
+  return `<details class="library-activity"><summary><strong>${e(material.title)}</strong><small>${e(type)}</small></summary><div class="library-activity-content"><p>${e(material.content)}</p>${material.diagram ? `<pre class="material-diagram">${e(material.diagram)}</pre>` : ""}${material.table ? libraryTable(material.table) : ""}${material.chart ? libraryChart(material.chart, material.title) : ""}${questions ? `<section class="library-questions"><h4>練習題</h4><ol>${questions}</ol></section>` : ""}${items ? `<section class="library-questions"><h4>分類練習</h4><ol>${items}</ol></section>` : ""}</div></details>`;
+}
+function libraryVocabulary(vocabulary) {
+  if (!vocabulary?.length) return "";
+  return `<section class="library-vocabulary"><h4>核心詞彙</h4><dl>${vocabulary
+    .map(
+      (item) =>
+        `<div class="library-vocabulary-item"><dt>${e(item.term)}<span class="library-vocabulary-english">${e(item.english)}</span></dt><dd><p>${e(item.definition)}</p>${item.example ? `<p class="library-vocabulary-example"><strong>例子：</strong>${e(item.example)}</p>` : ""}</dd></div>`,
+    )
+    .join("")}</dl></section>`;
+}
+function libraryFormulas(formulas) {
+  if (!formulas?.length) return "";
+  const formulaCards = formulas
+    .map((formula) => {
+      const symbols = formula.symbols
         .map(
-          (material, index) => {
-            const course = s.courses.find(
-              (item) => item.id === material.courseId,
-            );
-            return `<details class="scenario-item"><summary><span class="scenario-number">${String(index + 1).padStart(2, "0")}</span><span class="scenario-title"><strong>${e(material.title)}</strong><small>${e(material.goal)}</small></span></summary><div class="scenario-content"><p>情境背景與互動作答請至對應單元進行。</p>${course ? link("courses/" + course.id, "前往" + course.title + "單元練習 →") : ""}<details class="scenario-answer"><summary>展開計算與解析</summary><ol class="scenario-calculations">${material.calculations.map((step) => `<li>${e(step)}</li>`).join("")}</ol><p class="scenario-takeaway"><strong>重點：</strong>${e(material.takeaway)}</p><section class="scenario-transfer"><h4>遷移練習</h4><p>${e(material.transferQuestion)}</p><details><summary>查看遷移題解析</summary><p>${e(material.transferExplanation)}</p></details></section></details></div></details>`;
-          },
+          (item) =>
+            `<div><dt>${e(item.symbol)}</dt><dd>${e(item.meaning)}</dd></div>`,
         )
-        .join("") +
-      "</div>",
+        .join("");
+      return `<article class="library-formula"><h5>${e(formula.title)}</h5><p class="library-formula-expression"><strong>公式：</strong><code>${e(formula.expression)}</code></p><div class="library-formula-symbols"><h6>符號說明</h6><dl>${symbols}</dl></div><p class="library-formula-example"><strong>計算例子：</strong>${e(formula.example)}</p></article>`;
+    })
+    .join("");
+  return `<section class="library-formulas"><h4>公式與計算</h4><div class="library-formula-list">${formulaCards}</div></section>`;
+}
+function builtinMaterials(s) {
+  return card(
+    "六個單元教材",
+    '<p>從中英詞彙與白話解釋入門，再看公式、符號和計算例子，最後透過教材活動練習。</p><div class="material-list">' +
+    s.libraryMaterials
+      .map((course, index) => {
+        const activities = (course.materials || [])
+          .map(libraryActivity)
+          .join("");
+        return `<details class="material-item"><summary><span class="material-number">${String(index + 1).padStart(2, "0")}</span><span class="material-title"><strong>${e(course.title)}</strong><small>${e(course.goal)}</small></span></summary><div class="material-content"><p>${e(course.lesson)}</p>${libraryVocabulary(course.vocabulary)}${libraryFormulas(course.formulas)}${activities ? `<div class="library-activities"><h4>教材活動</h4>${activities}</div>` : ""}</div></details>`;
+      })
+      .join("") +
+    "</div>",
   );
 }
 export function library(s) {
@@ -270,7 +391,7 @@ export function library(s) {
         .join("") +
       "</div>"
     : '<div class="upload-empty"><h3>還沒有上傳教材</h3><p>上傳後，文件會列在這裡。你可以預覽解析片段、建立專屬學習主題，或帶到教室查證。</p></div>';
-  return `<h1>教材知識庫</h1><p>內建情境教材可直接閱讀；上傳教材後，按「開始教材引導」，AI 會依內容開啟對話並引用相關片段。</p>${section("內建情境教材", scenarioMaterial(s))}${section("我的上傳教材", `<div class="upload-panel"><div><h3>新增自己的教材</h3><p>支援 PDF、CSV、TXT 與圖片，單檔最多 3 MiB。PDF 需要文字層；圖片理解需要 Live AI。</p></div><div>${upload()}</div></div>${documents}`)}<div id="preview"></div>`;
+  return `<h1>教材知識庫</h1><p>瀏覽六個單元的內建教材，或上傳自己的教材供 AI 引導與查詢。</p>${section("內建教材", builtinMaterials(s))}${section("我的上傳教材", `<div class="upload-panel"><div><h3>新增自己的教材</h3><p>支援 PDF、CSV、TXT 與圖片，單檔最多 3 MiB。PDF 需要文字層；圖片理解需要 Live AI。</p></div><div>${upload()}</div></div>${documents}`)}<div id="preview"></div>`;
 }
 function hallucinationChecks(s) {
   const checks = (s.results || [])

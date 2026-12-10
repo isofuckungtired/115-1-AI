@@ -43,7 +43,7 @@ export function chart(result, names, hero = false) {
   return `<div class="chart-display"><p class="chart-caption">變化趨勢圖</p><svg class="chart" viewBox="0 0 480 220" role="img" aria-label="${esc(names.join("與") + "。" + axis + "。末值 " + points.at(-1).map(num).join("、"))}">${tick}${axes}${series}<text x="270" y="198" text-anchor="middle">${esc(axis)}</text></svg><div class="chart-legend">${names
     .map(
       (name, i) =>
-        `<span style="--series-color:${colors[i]}">${i === 0 ? '<i class="dashed"></i>' : "<i></i>"}${esc(name)}</span>`,
+        `<span class="${hero ? "hero-" : ""}series-${i === 0 ? "one" : "two"}">${i === 0 ? '<i class="dashed"></i>' : "<i></i>"}${esc(name)}</span>`,
     )
     .join("")}</div></div>`;
 }
@@ -62,7 +62,7 @@ function barChart(title, items, unit) {
   return `<div class="chart-display bar-chart" role="img" aria-label="${esc(title + "；" + description)}"><p class="chart-caption">${esc(title)}</p><div class="bar-chart-axis"><span>0 ${esc(unit)}</span><span>${num(max)} ${esc(unit)}</span></div>${items
     .map((item) => {
       const width = Math.max(0, (item.value / max) * 100);
-      return `<div class="bar-row" data-kind="${item.kind || "default"}"><div class="bar-row-heading"><strong>${esc(item.label)}</strong><span>${num(item.value)} ${esc(unit)}${item.detail ? " · " + esc(item.detail) : ""}</span></div><div class="bar-track" aria-hidden="true"><span class="bar-fill" style="width:${width.toFixed(2)}%"></span></div></div>`;
+      return `<div class="bar-row" data-kind="${item.kind || "default"}"><div class="bar-row-heading"><strong>${esc(item.label)}</strong><span>${num(item.value)} ${esc(unit)}${item.detail ? " · " + esc(item.detail) : ""}</span></div><svg class="bar-track" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="bar-track-base" x="0" y="0" width="100" height="10" rx="5"/><rect class="bar-fill" x="0" y="0" width="${width.toFixed(2)}" height="10" rx="5"/></svg></div>`;
     })
     .join("")}</div>`;
 }

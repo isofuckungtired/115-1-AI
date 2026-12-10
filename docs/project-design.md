@@ -10,6 +10,7 @@
 │   ├── assessment.py、model.py    組卷評分、回饋、Gemini Adapter
 │   └── materials.py、store.py     解析、索引、檢索、持久化與額度
 ├── content/courses.json            六門課、題庫、診斷及遷移資料
+├── content/library-materials.json  六單元中英詞彙、公式範例與教材活動，獨立於課程題庫
 ├── public/
 │   ├── index.html、style.css      網站外殼、響應式版型
 │   ├── app.mjs、views.mjs         導覽、事件、七頁與互動操作

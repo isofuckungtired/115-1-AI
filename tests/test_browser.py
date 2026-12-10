@@ -236,36 +236,75 @@ class BrowserFlow(unittest.TestCase):
                     page.get_by_role("heading", name="教材知識庫", exact=True)
                 ).to_be_visible()
                 expect(
-                    page.get_by_role("heading", name="生活理財情境教材")
-                ).to_be_visible()
-                expect(
-                    page.get_by_role("heading", name="內建情境教材")
+                    page.get_by_role("heading", name="內建教材")
                 ).to_be_visible()
                 expect(
                     page.get_by_role("heading", name="我的上傳教材")
                 ).to_be_visible()
-                for scenario in (
-                    "突發支出：機車臨時修繕",
-                    "利率變化：存款利息不一定固定",
-                    "通膨：帳面變多，購買力也變多嗎？",
-                    "分散風險：兩檔基金就一定分散嗎？",
-                    "股票總損益：配息和價差要一起看",
-                    "報酬聲明查核：30% 是怎麼算的？",
-                    "收入不固定：淡季支出怎麼安排？",
-                    "早開始幾年：時間如何影響複利？",
-                    "交易費用：帳面小賺就是實際獲利嗎？",
-                    "ETF 費用率：小差距如何換算？",
-                    "AI 引用查核：資料日期與費率口徑",
+                expect(
+                    page.get_by_role("heading", name="六個單元教材")
+                ).to_be_visible()
+                for course in (
+                    "理財基礎",
+                    "複利與時間價值",
+                    "股票基礎",
+                    "ETF 與基金",
+                    "風險與報酬",
+                    "金融資訊判讀",
                 ):
-                    expect(page.locator("main")).to_contain_text(scenario)
-                page.get_by_text("突發支出：機車臨時修繕").click()
-                expect(page.locator("main")).to_contain_text("展開計算與解析")
-                first_scenario = page.locator(".scenario-item").first
-                expect(first_scenario).to_contain_text("前往理財基礎單元練習")
-                expect(first_scenario.locator(".scenario-callout")).to_have_count(0)
-                first_scenario.locator(".scenario-answer > summary").click()
-                first_scenario.locator(".scenario-transfer details > summary").click()
-                expect(page.locator("main")).to_contain_text("接案者旺季收入")
+                    expect(
+                        page.locator(".material-item").filter(has_text=course)
+                    ).to_be_visible()
+                expect(page.locator(".material-item")).to_have_count(6)
+                page.locator(".material-item > summary").first.click()
+                expect(page.locator("main")).to_contain_text(
+                    "扣除全部支出後才是可安排的結餘"
+                )
+                expect(page.locator(".library-vocabulary").first).to_contain_text(
+                    "現金流"
+                )
+                expect(page.locator(".library-vocabulary").first).to_contain_text(
+                    "結餘"
+                )
+                expect(page.locator(".library-vocabulary").first).to_contain_text(
+                    "Cash flow"
+                )
+                budget_formulas = page.locator(".library-formulas").first
+                expect(budget_formulas).to_contain_text("可安排結餘")
+                expect(budget_formulas).to_contain_text("計算例子")
+                expect(budget_formulas).to_contain_text("固定支出")
+                expect(page.locator("main")).not_to_contain_text(
+                    "突發支出：機車臨時修繕"
+                )
+                expect(page.locator(".material-content a")).to_have_count(0)
+                budget_activities = page.locator(".material-item").first.locator(
+                    ".library-activity"
+                )
+                expect(budget_activities).to_have_count(2)
+                budget_activities.first.locator(":scope > summary").click()
+                expect(budget_activities.first.locator(".material-diagram")).to_contain_text(
+                    "結餘 10,000"
+                )
+                budget_activities.first.locator(".library-questions details summary").first.click()
+                expect(budget_activities.first.locator(".library-questions")).to_contain_text(
+                    "10,000"
+                )
+                compound = page.locator(".material-item").nth(1)
+                compound.locator(":scope > summary").click()
+                compound.locator(".library-activity > summary").first.click()
+                expect(compound.locator(".material-line-chart")).to_be_visible()
+                self.assertIn(
+                    "16,288.95",
+                    compound.locator(".material-line-chart").get_attribute("aria-label"),
+                )
+                etf = page.locator(".material-item").nth(3)
+                etf.locator(":scope > summary").click()
+                etf.locator(".library-activity > summary").first.click()
+                expect(etf.locator(".material-table")).to_contain_text("A 半導體")
+                risk = page.locator(".material-item").nth(4)
+                risk.locator(":scope > summary").click()
+                risk.locator(".library-activity > summary").nth(1).click()
+                expect(risk.locator(".material-bar-chart")).to_be_visible()
                 page.locator("#upload").set_input_files(
                     {
                         "name": "note.txt",
@@ -318,10 +357,13 @@ class BrowserFlow(unittest.TestCase):
                 page.locator('nav a[href="#courses"]').click()
                 page.locator('a[href="#courses/budget"]').click()
                 page.get_by_text("開始單元測驗").click()
-                page.get_by_label("12,000 元", exact=True).check()
+                page.get_by_label("5,000 元", exact=True).check()
                 page.get_by_label("可即時動用的預備金", exact=True).check()
+                page.get_by_label(
+                    "機車修繕是否急迫，以及付款期限", exact=True
+                ).check()
                 page.get_by_role("button", name="交卷").click()
-                expect(page.locator("main")).to_contain_text("1 / 2 題正確")
+                expect(page.locator("main")).to_contain_text("2 / 3 題正確")
                 wrong = page.locator("#unit-review details[open]")
                 expect(wrong).to_have_count(1)
                 expect(wrong).to_contain_text("待複習")
@@ -334,7 +376,7 @@ class BrowserFlow(unittest.TestCase):
                 page.reload()
                 expect(page.locator("main")).to_contain_text("3 / 3 題正確")
                 page.get_by_text("依紀錄產生回饋").click()
-                expect(page.locator("main")).to_contain_text("答對 1/2")
+                expect(page.locator("main")).to_contain_text("答對 2/3")
                 for key in (
                     "home",
                     "courses",

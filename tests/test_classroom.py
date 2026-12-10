@@ -56,6 +56,38 @@ class Classroom(unittest.TestCase):
         self.assertEqual(self.initial["mode"], "Demo")
         self.assertFalse(self.initial["messages"])
         self.assertEqual(len(self.initial["courses"]), 6)
+        self.assertEqual(len(self.initial["libraryMaterials"]), 6)
+        self.assertEqual(
+            {material["title"] for material in self.initial["libraryMaterials"]},
+            {course["title"] for course in self.initial["courses"]},
+        )
+        self.assertTrue(
+            all(
+                material["vocabulary"]
+                and all(
+                    item.get("term")
+                    and item.get("english")
+                    and item.get("definition")
+                    and item.get("example")
+                    for item in material["vocabulary"]
+                )
+                and material["formulas"]
+                and all(
+                    formula.get("title")
+                    and formula.get("expression")
+                    and formula.get("symbols")
+                    and formula.get("example")
+                    and all(
+                        symbol.get("symbol") and symbol.get("meaning")
+                        for symbol in formula["symbols"]
+                    )
+                    for formula in material["formulas"]
+                )
+                and material["materials"]
+                and all(item.get("title") and item.get("content") for item in material["materials"])
+                for material in self.initial["libraryMaterials"]
+            )
+        )
         self.assertEqual(
             {m["id"] for m in self.initial["scenarioMaterials"]},
             {
