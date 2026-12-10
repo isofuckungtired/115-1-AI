@@ -170,7 +170,7 @@ class Classroom(unittest.TestCase):
         ]
         self.assertEqual(runs[-1]["summary"], "允許一般教學回應")
         owners = {s["id"]: s.get("developer") for s in self.initial["skills"]}
-        self.assertEqual(owners["advice-guardrail"], "isofuckungtired")
+        self.assertEqual(owners["advice-guardrail"], "莊維仁")
 
     def test_adapt_transfer_and_independence(self):
         state = self.turn("start")

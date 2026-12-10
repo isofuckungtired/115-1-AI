@@ -419,7 +419,7 @@ class BrowserFlow(unittest.TestCase):
                 ).to_be_visible()
                 expect(page.get_by_text("Accessibility Engineering")).to_be_visible()
                 expect(
-                    page.get_by_text("開發者：isofuckungtired")
+                    page.get_by_text("開發者：莊維仁")
                 ).to_be_visible()
                 expect(
                     page.get_by_role("heading", name="unslop", exact=True)
