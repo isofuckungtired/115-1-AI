@@ -46,6 +46,7 @@ OWNERS = {
     "adaptive-assessment": "assessment",
     "financial-scenario": "tutor",
     "finance-hallucination-check": "knowledge",
+    "advice-guardrail": "tutor",
 }
 
 
@@ -65,6 +66,7 @@ def load_skills():
             "outputSchema": schema,
             "id": key,
             "agentId": agent,
+            "owner": header.get("owner", "待確認"),
             "description": header["description"],
             "instructions": body.strip(),
         }

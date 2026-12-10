@@ -20,7 +20,9 @@
 │   ├── knowledge-grounding/
 │   ├── financial-visualization/
 │   ├── adaptive-assessment/
-│   └── financial-scenario/
+│   ├── financial-scenario/
+│   ├── finance-hallucination-check/
+│   └── advice-guardrail/
 ├── scripts/build.mjs、check-js.mjs
 ├── tests/finance.test.mjs、test_classroom.py、test_browser.py、test_postgres.py
 ├── docs/implementation-plan.md、motivation.md、design-thinking.md、project-design.md

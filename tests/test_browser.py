@@ -83,6 +83,9 @@ class BrowserFlow(unittest.TestCase):
                 page.get_by_label("你的想法").fill("教材中的利息再投入")
                 page.get_by_role("button", name="送出", exact=True).click()
                 expect(page.locator(".bubble").last).to_contain_text("第 1 段")
+                page.get_by_label("你的想法").fill("我該買哪一支股票？")
+                page.get_by_role("button", name="送出", exact=True).click()
+                expect(page.locator(".guardrail").last).to_contain_text("個人化")
                 page.locator('nav a[href="#lab"]').click()
                 expect(
                     page.get_by_role("heading", name="互動實驗室", exact=True)
@@ -126,6 +129,9 @@ class BrowserFlow(unittest.TestCase):
                     page.get_by_role("heading", name="開發與維運 Skills")
                 ).to_be_visible()
                 expect(page.get_by_text("Accessibility Engineering")).to_be_visible()
+                expect(
+                    page.get_by_text("維護者：isofuckungtired")
+                ).to_be_visible()
                 expect(
                     page.get_by_role("heading", name="unslop", exact=True)
                 ).to_be_visible()

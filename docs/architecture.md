@@ -47,7 +47,7 @@ flowchart TD
 | POST /api/quiz/start、/api/quiz/submit | 建立題組、伺服器批改、保存結果 |
 | POST /api/feedback、/api/activity | 回饋、前景活動與時間 |
 
-Live 使用 Gemini generateContent REST。每次請求最多呼叫模型一次，連線／讀取逾時分別為 4／22 秒，輸出上限 1,600 tokens。每 Session 每小時上限 40 次，全站 180 次。模型回覆先驗 JSON Schema，再套字數、教學及引用檢查。工具由程式執行，介面跳脫模型與教材文字。Skill loader 從版本控制中的白名單目錄載入六份角色指令與輸出 Schema；各角色依任務使用固定函式或受約束的模型。傳給模型的教材和過往對話位於資料區。
+Live 使用 Gemini generateContent REST。每次請求最多呼叫模型一次，連線／讀取逾時分別為 4／22 秒，輸出上限 1,600 tokens。每 Session 每小時上限 40 次，全站 180 次。模型回覆先驗 JSON Schema，再套字數、教學及引用檢查。工具由程式執行，介面跳脫模型與教材文字。Skill loader 從版本控制中的白名單目錄載入角色指令與輸出 Schema；文字作答先經 advice-guardrail 判斷是否轉向，各角色再依任務使用固定函式或受約束的模型。傳給模型的教材和過往對話位於資料區。
 
 ## 教材生命週期
 

@@ -1,6 +1,6 @@
 # Skill 開發與組員貢獻
 
-原 README 列出莊維仁、郭雅芳、李科翰、許安杰。現有資料尚無個人 Skill 歸屬；請由組員在審查後登錄負責人、變更摘要、測試證據與 PR。
+原 README 列出莊維仁、郭雅芳、李科翰、許安杰。目前僅 advice-guardrail 完成歸屬登錄；其餘請由組員在審查後登錄負責人、變更摘要、測試證據與 PR。
 
 | Skill | 可認領工作 | 實作與驗收 | 已確認組員 |
 | --- | --- | --- | --- |
@@ -10,6 +10,7 @@
 | financial-visualization | 校對公式、圖例、單位、鍵盤操作 | finance.mjs、widgets.mjs；Node 公式與瀏覽器測試 | 待補 |
 | adaptive-assessment | 校訂誘答項、分數與回饋 | assessment.py；六門課組卷、重送防護及成績重載 | 待補 |
 | financial-scenario | 編寫不重複的案例與新情境 | courses.json、teaching.py；檢查情境標示及遷移題 | 待補 |
+| advice-guardrail | 護欄規則、轉向回覆與前端提示 | coach/guardrail.py、teaching.py；攔截、放行與執行紀錄測試 | isofuckungtired |
 
 ## 修改一個 Skill
 
