@@ -93,9 +93,10 @@ class Classroom(unittest.TestCase):
             self.assertTrue(c["transfer"])
             self.assertTrue(c["transferExplanation"])
             self.assertNotIn("quiz", c)
-        budget_prompts = [item[0] for item in COURSES["budget"]["quiz"]]
-        self.assertEqual(len(budget_prompts), 2)
-        self.assertNotIn("當月可安排的結餘是多少？", budget_prompts)
+        for course in COURSES.values():
+            quiz_prompts = [item[0] for item in course["quiz"]]
+            self.assertEqual(len(quiz_prompts), 3)
+            self.assertNotIn("當月可安排的結餘是多少？", quiz_prompts)
         stale_state = {
             "quizzes": {
                 "budget": {
