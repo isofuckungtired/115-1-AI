@@ -175,11 +175,26 @@ flowchart TD
 | 組員 | 主要工作 |
 | --- |--- |
 | 莊維仁 |  | 
-| 郭雅芳 |  | 
+| 郭雅芳 | 負責 `financial-scenario`：設計新手理財案例、提問引導、遷移題與個別化回饋；並負責 `budget-cash-flow-coach`：引導辨別收入、支出、結餘與預算優先順序。 |
 | 李科翰 |  | 
 | 許安杰 | 完成 `finance-hallucination-check`（理財敘述幻覺查核）：包含 `skills/finance-hallucination-check/`、`coach/hallucination.py`、`/api/hallucination-check` 端點、`registry.run` Schema 驗證與互動實驗室前端查核介面，單元測試通過 |
 ## 資料夾結構
+
 ```
-isofuckungtired/
-└── README.md 
+115-1-AI-main/
+├── app.py                  # Flask 應用程式入口
+├── coach/                  # 教學、評量、教材、模型與資料儲存邏輯
+├── content/                # 課程、技能及情境教材資料
+├── docs/                   # 架構、設計、測試與開發文件
+├── public/                 # 前端頁面、樣式與 JavaScript
+├── scripts/                # 前端建置、檢查及無障礙稽核
+├── skills/                 # 教學與金融相關 Skills 及輸出 Schema
+├── tests/                  # JavaScript 與 Python 測試
+├── instance/               # 本機執行時資料（預設 SQLite；不提交）
+├── .env.example            # 環境變數範例
+├── package.json            # Node.js 指令與專案設定
+├── requirements.txt        # Python 執行環境依賴
+├── requirements-dev.txt    # Python 開發與測試依賴
+├── vercel.json             # Vercel 部署設定
+└── README.md
 ```
