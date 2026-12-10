@@ -198,7 +198,7 @@ export function room(s, c, ui) {
    s.documents.map((d) => [d.id, d.name]),
    selected,
  )}</select></label><label><input id="askMaterial" type="checkbox" ${selected ? "checked" : ""}> 送出時查詢選取教材</label>${upload()}</section></div>
- <details class="panel" ${opened || t.tool ? "open" : ""}><summary>教學輔助與學習狀態</summary><p>Level ${t.level || 0} · ${e(s.levels[t.level || 0])}</p><p>${e(t.goal || c.goal)}</p><p>遷移驗證：${t.passedTransfer ? "已留下作答證據" : "尚待作答"}</p>${t.tool ? widget(t.tool) : '<p class="muted">選擇「請使用圖表說明」可在這裡操作模擬器。</p>'}<hr><h3>本回合教材來源</h3>${(messages.at(-1)?.sources || []).map((h) => "<p>" + e(h.name) + " · " + e(h.location) + "</p>").join("") || "<p>本回合尚無上傳教材引用。</p>"}${link("courses/" + c.id, "前往單元測驗")}</details></div>`;
+ <details class="panel" ${opened || t.tool ? "open" : ""}><summary>教學輔助與學習狀態</summary><p>Level ${t.level || 0} · ${e(s.levels[t.level || 0])}</p><p>${e(t.goal || c.goal)}</p><p>遷移驗證：${t.passedTransfer ? "已留下作答證據" : "尚待作答"}</p>${t.tool ? widget(t.tool) : '<p class="muted">選擇「請使用圖表說明」可在這裡操作模擬器。</p>'}</details></div>`;
 }
 function scenarioChallenge(s, c, t) {
   const materials = s.scenarioMaterials.filter(

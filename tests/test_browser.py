@@ -184,6 +184,11 @@ class BrowserFlow(unittest.TestCase):
                 expect(page.locator("#unit-quiz")).to_be_in_viewport()
                 page.locator('a[href="#room/compound"]').click()
                 expect(page.locator(".room-chat")).to_have_count(1)
+                expect(page.get_by_role("link", name="前往單元測驗")).to_have_count(0)
+                expect(page.locator(".room")).not_to_contain_text("本回合教材來源")
+                expect(page.locator(".room")).not_to_contain_text(
+                    "本回合尚無上傳教材引用"
+                )
                 expect(page.locator(".room-chat")).not_to_have_attribute("open", "")
                 page.locator(".room-chat > summary").click()
                 page.get_by_label("你的想法").fill("每年都一樣")
