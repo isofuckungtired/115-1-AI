@@ -1001,6 +1001,7 @@ small {
   border: 1px solid var(--rule);
   border-radius: 4px;
   background: var(--surface);
+  color: var(--ink, #171612);
 }
 .chart-caption {
   margin: 0 0 var(--s2);
@@ -1018,6 +1019,7 @@ small {
   font-family: var(--font-mono);
   font-size: 11px;
   letter-spacing: 0.02em;
+  fill: currentColor;
 }
 .chart-legend {
   display: flex;
