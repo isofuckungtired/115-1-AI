@@ -10,7 +10,7 @@ FinCoach AI V1.0 第一版基礎系統由李科翰建構。下表記錄已確認
 | financial-visualization | 校對公式、圖例、單位、鍵盤操作 | finance.mjs、widgets.mjs；Node 公式與瀏覽器測試 | 共用 |
 | adaptive-assessment | 校訂誘答項、分數與回饋 | assessment.py；六門課組卷、重送防護及成績重載 | 共用 |
 | financial-scenario | 交付新手理財案例、提問引導、遷移題與個別化回饋素材 | `content/financial-scenario-materials.json`、`coach/teaching.py`、`coach/assessment.py`；驗證情境接入與錯題回饋 | 郭雅芳 |
-| finance-hallucination-check | 檢查理財敘述高風險承諾、誇大報酬與查核清單 | `coach/hallucination.py`、`/api/hallucination-check`、`output.schema.json` 驗證、互動實驗室介面與單元測試通過 | 許安杰（已完成） |
+| finance-hallucination-check | 檢查理財敘述高風險承諾、誇大報酬與查核清單 | `coach/hallucination.py`、`/api/hallucination-check`、`output.schema.json` 驗證、互動實驗室介面與單元測試通過 | 許安杰 |
 | budget-cash-flow-coach | 引導辨別收入、支出、結餘與預算優先順序 | budget 課程、teaching.py；測試提示內容與角色執行紀錄 | 郭雅芳 |
 | advice-guardrail | 護欄規則、轉向回覆與前端提示卡 | `coach/guardrail.py`、`coach/teaching.py`、`public/views.mjs`；攔截、放行、執行紀錄與提示卡測試 | 莊維仁 |
 | financial-decision-review | 兩輪決策理由、四項推理面向、原句引用、反思問題與條件改變前後的理由比較 | `coach/decision_review.py`、`/api/scenario/answer`、學習歷程與 `tests/test_decision_review.py`；[PR #6](https://github.com/isofuckungtired/115-1-AI/pull/6) | 李科翰 |
