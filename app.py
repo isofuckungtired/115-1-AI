@@ -12,7 +12,7 @@ from flask import Flask, jsonify, make_response, request, send_from_directory
 from flask.json.provider import DefaultJSONProvider
 from werkzeug.exceptions import HTTPException
 
-from coach import assessment, decision_review, hallucination, materials, model, store
+from coach import assessment, decision_review, hallucination, materials, model, retention, store
 from coach.common import ROOT, Problem, checked_text, now, topic
 from coach.registry import ROLES, SKILLS, Registry
 from coach.scenarios import SCENARIO_LIST, SCENARIOS_BY_ID
@@ -129,6 +129,7 @@ def view(state):
                 "skillRuns",
             )
         },
+        "retentionPlans": state.get("retentionPlans", []),
         "documents": [
             {k: d[k] for k in ("id", "name", "at", "status", "topic")}
             | {"count": len(d["chunks"]), "preview": d["chunks"][0]["text"]}
@@ -339,6 +340,19 @@ def feedback(state, registry):
         lambda: assessment.feedback(state, registry.sid),
     )
     event(state, "回饋", "取得學習回饋")
+
+
+@app.post("/api/retention/plan")
+@mutation
+def retention_plan(state, registry):
+    plan = registry.run(
+        "assessment",
+        "learning-retention-coach",
+        "安排間隔複習",
+        lambda: retention.plan(state, registry.sid),
+    )
+    state.setdefault("retentionPlans", []).append({"at": now(), **plan})
+    event(state, "複習", "已安排間隔複習")
 
 
 @app.post("/api/material")

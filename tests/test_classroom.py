@@ -218,6 +218,7 @@ class Classroom(unittest.TestCase):
             self.assertEqual(state["results"][-1]["score"], len(answers))
             self.assertEqual(self.post("quiz/submit", body).status_code, 409)
         state = self.post("feedback").get_json()
+        state = self.post("retention/plan").get_json()
         self.assertTrue(state["feedback"])
         state = self.post(
             "hallucination-check",
@@ -621,7 +622,41 @@ class Classroom(unittest.TestCase):
             ).status_code,
             403,
         )
+    def test_learning_retention_plan(self):
+        empty = self.post("retention/plan")
+        self.assertEqual(empty.status_code, 400)
 
+        quiz = self.post("quiz/start", {"course": "compound"}).get_json()["quizzes"]["compound"]
+        answers = [
+            (src[2] + 1) % len(question["options"])
+            for question, src in zip(
+                quiz["questions"], COURSES["compound"]["quiz"]
+            )
+        ]
+        state = self.post(
+            "quiz/submit",
+            {"course": "compound", "quizId": quiz["id"], "answers": answers},
+        ).get_json()
+
+        state = self.post("retention/plan").get_json()
+        plan = state["retentionPlans"][-1]
+        self.assertTrue(plan["weakConcept"])
+        self.assertTrue(plan["reviewGoal"])
+        self.assertTrue(plan["prompt"])
+        self.assertRegex(plan["nextReviewAt"], r"^\d{4}-\d{2}-\d{2}$")
+        run = state["skillRuns"][-1]
+        self.assertEqual(run["skillId"], "learning-retention-coach")
+        self.assertEqual(run["agentId"], "assessment")
+        self.assertEqual(run["status"], "完成")
+
+        with patch(
+            "app.retention.plan",
+            return_value=({"weakConcept": ""}, "invalid"),
+        ):
+            invalid = self.post("retention/plan")
+            self.assertEqual(invalid.status_code, 502)
+            after = self.client.get("/api/state").get_json()
+            self.assertEqual(after["skillRuns"][-1]["status"], "失敗")
 
     def test_finance_hallucination_check(self):
         res = self.post(

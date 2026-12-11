@@ -497,6 +497,33 @@ export function history(s) {
     .join(
       "",
     )}</div>${section("學習回饋", "<p>" + e(s.feedback || "尚無回饋。完成作答後可產生個人回饋。") + "</p>" + btn("feedback", "依紀錄產生回饋"))}${section(
+    "間隔複習計畫",
+      btn("retentionPlan", "依目前紀錄安排複習") +
+        (s.retentionPlans && s.retentionPlans.length
+      ? s.retentionPlans
+          .slice()
+          .reverse()
+          .map(
+            (p) =>
+              "<article class=\"card\"><h3>" +
+              e(p.weakConcept) +
+              "</h3><p><strong>複習目標：</strong>" +
+              e(p.reviewGoal) +
+              "</p><p>" +
+              e(p.prompt) +
+              "</p><p><strong>提示：</strong>" +
+              e(p.hint) +
+              "</p><p><strong>新情境：</strong>" +
+              e(p.transferScenario) +
+              "</p><p><strong>下次複習：</strong>" +
+              e(p.nextReviewAt) +
+              "</p><p><strong>完成標準：</strong>" +
+              e(p.completionCriteria) +
+              "</p></article>",
+          )
+          .join("")
+      : "<p>完成作答或測驗後，可依目前證據安排複習。</p>"),
+  )}${section(
     "待釐清的概念",
     ts
       .flatMap((t) => t.misconceptions)

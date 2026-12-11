@@ -49,6 +49,7 @@ OWNERS = {
     "finance-hallucination-check": "knowledge",
     "budget-cash-flow-coach": "tutor",
     "advice-guardrail": "tutor",
+    "learning-retention-coach": "assessment",
 }
 
 

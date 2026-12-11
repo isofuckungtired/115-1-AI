@@ -225,6 +225,8 @@ main.addEventListener("click", async (evt) => {
       if (key === "quizStart")
         await update("quiz/start", { course: course().id });
       else if (key === "feedback") await update("feedback", {});
+      else if (key === "retentionPlan")
+        await update("retention/plan", {});
       else if (key === "scenarioReset")
         await update("scenario/answer", {
           course: course().id,

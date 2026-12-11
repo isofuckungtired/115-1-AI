@@ -31,6 +31,7 @@ def fresh():
         "events": [],
         "quizzes": {},
         "feedback": "",
+        "retentionPlans": [],
         "requests": [],
         "lastSeen": 0,
         "seconds": 0,
