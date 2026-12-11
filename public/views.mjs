@@ -537,14 +537,16 @@ function logs(rows) {
         .join("")
     : "尚無執行紀錄。";
 }
-function decisionSkillCard(state, skill) {
+function runtimeSkillCard(state, skill) {
   const author = skill.developer ? ` · 開發者：${e(skill.developer)}` : "";
-  const runs = state.skillRuns.filter((run) => run.skillId === skill.id);
+  const runs = skill.id === "financial-decision-review"
+    ? state.skillRuns.filter((run) => run.skillId === skill.id)
+    : null;
   return card(skill.displayName || skill.id,
     `<p>${e(skill.description)}</p>
      <small>執行角色：${e(state.roles[skill.agentId][0])}${author}</small>
      <details><summary>角色與工作流程</summary><p class="preview">${e(skill.instructions)}</p></details>
-     <details><summary>此技能的執行紀錄（${runs.length}）</summary>${logs(runs)}</details>`
+     ${runs ? `<details><summary>此技能的執行紀錄（${runs.length}）</summary>${logs(runs)}</details>` : ""}`
   );
 }
 
@@ -553,8 +555,8 @@ function architectureMap() {
     ["瀏覽器", "七頁教室、圖表與語音操作"],
     ["Flask API", "辨識匿名階段、檢查輸入"],
     ["教學協調員", "根據作答與需求選取角色"],
-    ["Agent 與 Skill", "檢索、評量、視覺化或 Gemini 回覆"],
-    ["持久化", "保存對話、評量與執行紀錄"],
+    ["Agent 與 Skill", "教師引導、護欄、教材檢索、視覺化與評量"],
+    ["SQLite／PostgreSQL", "保存對話、決策理由、評量及執行紀錄"],
   ];
   return (
     '<ol class="architecture" aria-label="系統架構圖">' +
@@ -568,5 +570,33 @@ function architectureMap() {
   );
 }
 export function about(s) {
-  return `<h1>系統介紹</h1>${section("從學員的問題開始", '<p>初學者需要理解計息、風險與證據。設計由觀察需求、界定問題、提出解法、製作原型，循環到任務測試。組員可用「先答、再提示、換題驗證」觀察學員獨立解題的情形。問卷數據與成果截圖待補。</p><a href="/references/design-thinking.md">閱讀 Design Thinking 設計紀錄</a>')}${section("系統架構與多智能體流程", architectureMap() + '<div class="card"><p>教材檔案 → 解析文字或圖片 → 標記位置與切分 → 關鍵字索引 → 引用命中片段 → 教學對話</p><p>Demo 使用規則，Live AI 經過伺服器端 Gemini Adapter 產生 JSON，通過 Schema 驗證才回傳。</p><a href="/references/architecture.md">檢視 Mermaid 架構與流程原始圖</a></div><div class="grid section">' + roleCards(s) + "</div>")}${section("教育理論與資料來源", '<p>鷹架對應 Wood 等人的教學協助，多媒體學習對應圖文並列，PISA 對應金融情境判讀。Bastani 等人的研究提醒須觀察獨立作答；Lewis 等人的研究支持用檢索資料輔助生成。金融聊天機器人先導研究提供觀察設計的參照。</p><a href="/references/theory-and-references.md">六篇文獻、教材來源與設計對照</a>')}${section("Skills Center", '<div class="grid">' + s.skills.map((sk) => sk.id === "financial-decision-review" ? decisionSkillCard(s, sk) : card(sk.id, "<p>" + e(sk.description) + "</p><small>執行角色：" + e(s.roles[sk.agentId][0]) + (sk.developer ? " · 開發者：" + e(sk.developer) : ' · 組員貢獻待補') + '</small><details><summary>角色與工作流程</summary><p class="preview">' + e(sk.instructions) + "</p></details>")).join("") + "</div>")}${section("開發與維運 Skills", '<p>以下 skill 供開發與驗收使用，不會進入教學路由，也不會出現在 Agent 或 Skill 執行紀錄。</p><div class="grid">' + devSkillCards(s) + "</div>")}${section("無障礙與包容性", '<p>網站以 WCAG 2.2 AA 為目標，持續檢查鍵盤操作、對比、縮放與螢幕閱讀器流程；目前仍有人工與輔助技術驗證的限制。</p><a href="/references/accessibility.md">閱讀無障礙聲明與檢查方式</a>')}${section("Agent Run Log", logs(s.runs))}${section("Skill 執行紀錄", logs(s.skillRuns))}${section("組員與貢獻", '<p>莊維仁、郭雅芳、李科翰、許安杰。許安杰：已完成 finance-hallucination-check（理財敘述幻覺查核：含 coach/hallucination.py、/api/hallucination-check、output.schema.json 驗證與互動實驗室介面）；莊維仁、郭雅芳、李科翰：個別 Skill 貢獻待組員確認。</p><a href="/references/skill-contributions.md">貢獻登錄與修改指引</a>')}${section("系統限制與下一步", '<p>中文關鍵字檢索可能漏掉同義詞，規則式診斷也可能誤判。尚無即時股價、掃描 PDF OCR 或經實證的學習成效。下一版可加入教材審核、語意檢索和延宕測驗。</p><a href="/references/testing.md">驗收紀錄</a>')}`;
+  const overview = `<p>FinCoach AI 是給金融初學者的繁體中文蘇格拉底式學習教練，也是 AI 課程的小組期末作品。你可以用文字或瀏覽器支援的語音與教師互動，操作圖表，並從教材核對回答。</p>
+    <p>${s.courses.length} 門課、${s.scenarioMaterials.length} 個金融情境、${Object.keys(tools).length} 項互動模擬、${Object.keys(s.roles).length} 個 Agent 與 ${s.skills.length} 個執行期 Skills。</p>`;
+  const motivation = `<p>金融初學者可能會套公式，卻說不出計息依據，也可能依賴 AI 給出的答案。團隊以 Design Thinking 界定可以觀察的行為，讓學員先說明判斷，再找資料佐證，最後用新條件檢查理由。</p>
+    <p>教室提供適性鷹架與理財建議護欄，實驗室提供金融敘述查核。兩輪決策練習引用學員原句，從資料使用、風險辨識、目標與限制、決策合理性提供回饋。學員可在歷程回看兩輪理由和單元評量。</p>
+    <a href="/references/design-thinking.md">閱讀 Design Thinking 設計紀錄</a>`;
+  const architecture = `<div class="card"><p>教材知識庫保留原文位置，依選取的文件檢索關鍵字並引用。Demo 以規則執行，Live AI 由伺服器呼叫 Gemini，結構化回覆需通過 Schema 驗證。</p>
+    <a href="/references/architecture.md">檢視 Mermaid 架構與流程圖</a></div>
+    <div class="grid section">${roleCards(s)}</div>`;
+  const theory = `<p>以教學鷹架與多媒體設計提供逐步協助，並用生活情境練習金融素養。兩輪決策採自我解釋與形成性評量，請學員先說明自己的理由，再依據回饋與新條件檢查判斷。</p>
+    <a href="/references/theory-and-references.md">閱讀教育理論與參考文獻</a>`;
+  const contributors = `<ul>
+    <li>莊維仁開發 <code>advice-guardrail</code>，負責理財建議護欄與教室提示卡。</li>
+    <li>郭雅芳開發 <code>financial-scenario</code> 與 <code>budget-cash-flow-coach</code>，負責情境教材、遷移題、預算及現金流引導。</li>
+    <li>李科翰建構 FinCoach AI V1.0 第一版基礎系統，並開發 <code>financial-decision-review</code>，包含兩輪決策理由、四項推理面向、證據引用、反思問題與前後比較。</li>
+    <li>許安杰開發 <code>finance-hallucination-check</code>，負責金融敘述幻覺查核與實驗室介面。</li>
+    </ul><a href="/references/skill-contributions.md">閱讀組員分工與 Skill 開發紀錄</a>`;
+
+  return `<h1>系統介紹</h1>
+    ${section("專案介紹", overview)}
+    ${section("從學員的問題開始", motivation)}
+    ${section("系統架構與多智能體流程", architectureMap() + architecture)}
+    ${section("教育理論與資料來源", theory)}
+    ${section("Skills Center", `<div class="grid">${s.skills.map((skill) => runtimeSkillCard(s, skill)).join("")}</div>`)}
+    ${section("開發與維運 Skills", `<p>這些 Skills 供前端開發、視覺整理及無障礙驗收使用。</p><div class="grid">${devSkillCards(s)}</div>`)}
+    ${section("無障礙與包容性", '<p>網站以 WCAG 2.2 AA 為目標，持續檢查鍵盤操作、對比、縮放與螢幕閱讀器流程。</p><a href="/references/accessibility.md">閱讀無障礙聲明與檢查方式</a>')}
+    ${section("Agent Run Log", logs(s.runs))}
+    ${section("Skill 執行紀錄", logs(s.skillRuns))}
+    ${section("組員與貢獻", contributors)}
+    ${section("系統限制與下一步", '<p>中文關鍵字檢索可能漏掉同義詞，規則式診斷也可能誤判。掃描 PDF 需先做 OCR，圖片理解需使用 Live AI。教育成效仍待實證評估。</p><a href="/references/testing.md">驗收紀錄</a>')}`;
 }
